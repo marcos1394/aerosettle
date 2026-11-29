@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "baseline_commit": "83fa0cbb2e088b322ac7c417f0d835042dc2ce08",
+  "network": "solana:devnet",
+  "evidence_class": "READ_ONLY_PREPARATION",
+  "phases_reviewable": ["CREATE", "FUND", "CLAIM", "SUBMIT", "VERIFY", "SETTLE"],
+  "active_wallet_network_verified": false,
+  "public_snapshot_is_financial_authority": false,
+  "transaction_builders_in_public_bundle": false,
+  "simulation_complete": false,
+  "human_signature_requested": false,
+  "transactions_submitted": 0,
+  "localnet_e2e_complete": false,
+  "devnet_e2e_complete": false,
+  "live_rpc_reconciliation_complete": false,
+  "local_validation": {
+    "web_tests_passed": 94,
+    "new_lifecycle_cases_passed": 6,
+    "transaction_sdk_tests_passed": 10,
+    "typescript": "PASS",
+    "devnet_build": "PASS",
+    "localnet_build": "PASS",
+    "devnet_bundle_security_gate": "PASS_READ_ONLY",
+    "localnet_build_gate": "PASS",
+    "git_diff_check": "PASS",
+    "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE"
+  },
+  "github_ci": "PENDING_BRANCH_PUSH",
+  "status": "PREPARED_BLOCKED_ON_NETWORK_AND_LIVE_ECONOMIC_EVIDENCE"
+}

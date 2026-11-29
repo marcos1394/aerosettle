@@ -6,6 +6,7 @@ import { useDevnetData } from '../DevnetDataProvider.tsx';
 import { explorerUrl, parseWorkOrder, type VerifiedWorkOrder } from '../catalog.ts';
 import { fetchRecord } from '../index.ts';
 import { Address, CapabilityChips, CatalogNotice, ProofBadge } from './common.tsx';
+import { WorkOrderReviewPanel } from '../workorder/WorkOrderReviewPanel.tsx';
 
 export default function MissionDetail() {
   const c = useCopy();
@@ -61,6 +62,7 @@ export default function MissionDetail() {
         <div className="devnet-inline-actions"><a className="button" href={explorerUrl(record.work_order_account)} target="_blank" rel="noopener noreferrer">Solana Explorer ↗</a>
           <Link className="button" to="/app/missions">{c('Back to missions', 'Volver a misiones')}</Link></div>
       </article>}
+      {record && <WorkOrderReviewPanel order={record} />}
     </>}
   </div>;
 }
