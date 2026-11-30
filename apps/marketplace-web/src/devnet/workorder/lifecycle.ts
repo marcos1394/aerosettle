@@ -1,6 +1,7 @@
 import { DEVNET_MANIFEST } from '../../config/devnet-manifest.ts';
 import type { Catalog, VerifiedWorkOrder } from '../catalog.ts';
 import type { IdentitySnapshot } from '../wallet/standard.ts';
+import type { LiveWorkOrder } from './liveOrder.ts';
 
 export const WORKORDER_PHASES = ['CREATE', 'FUND', 'CLAIM', 'SUBMIT', 'VERIFY', 'SETTLE'] as const;
 export type WorkOrderPhase = typeof WORKORDER_PHASES[number];
@@ -51,11 +52,14 @@ export function reviewWorkOrderPhase(input: {
   phase: WorkOrderPhase;
   order?: VerifiedWorkOrder;
   catalog?: Catalog;
+  live?: LiveWorkOrder;
   wallet: Pick<IdentitySnapshot, 'status' | 'networkStatus' | 'address'>;
   rpcIdentityVerified: boolean;
   now?: number;
 }): WorkOrderReview {
   const { phase, order, catalog, wallet } = input;
+  const live = input.live?.workOrderPda === order?.work_order_account &&
+    input.live?.status === order?.status ? input.live : undefined;
   const blockers: ReviewBlocker[] = [];
   const signer = wallet.status === 'CONNECTED' ? wallet.address : null;
   if (!signer) blockers.push('WALLET_DISCONNECTED');
@@ -93,10 +97,16 @@ export function reviewWorkOrderPhase(input: {
         blockers.push('ROLE_NOT_AUTHORIZED');
       // The public index omits claimed_agent and verifier, so these roles
       // cannot be proven from a matching wallet address or a status label.
-      if (phase === 'SUBMIT' || phase === 'VERIFY') blockers.push('ROLE_NOT_PROVEN');
+      if (phase === 'SUBMIT' && (!live?.claimedAgent ||
+        !catalog.agents.some((agent) => agent.agent_account === live.claimedAgent &&
+          agent.signing_authority === signer && agent.active && agent.status === 'Active')))
+        blockers.push('ROLE_NOT_PROVEN');
+      if (phase === 'VERIFY' && live?.verifier !== signer)
+        blockers.push('ROLE_NOT_PROVEN');
     }
   }
-  blockers.push('LIVE_ACCOUNT_REQUIRED', 'ECONOMIC_TERMS_REQUIRED', 'SIMULATION_REQUIRED');
+  if (!live) blockers.push('LIVE_ACCOUNT_REQUIRED');
+  blockers.push('ECONOMIC_TERMS_REQUIRED', 'SIMULATION_REQUIRED');
   return {
     phase, stage: 'INSUFFICIENT_DATA', network: 'solana:devnet',
     genesisHash: DEVNET_MANIFEST.genesis_hash, programId: DEVNET_MANIFEST.program_id,

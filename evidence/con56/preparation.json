@@ -15,8 +15,9 @@
   "devnet_e2e_complete": false,
   "live_rpc_reconciliation_complete": false,
   "local_validation": {
-    "web_tests_passed": 94,
-    "new_lifecycle_cases_passed": 6,
+    "web_tests_passed": 100,
+    "new_lifecycle_cases_passed": 7,
+    "new_live_rpc_cases_passed": 5,
     "transaction_sdk_tests_passed": 10,
     "typescript": "PASS",
     "devnet_build": "PASS",
@@ -24,7 +25,8 @@
     "devnet_bundle_security_gate": "PASS_READ_ONLY",
     "localnet_build_gate": "PASS",
     "git_diff_check": "PASS",
-    "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE"
+    "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE",
+    "live_devnet_account_read": "PASS_FINALIZED_READ_ONLY_SLOT_528111831"
   },
   "github_ci": "PENDING_BRANCH_PUSH",
   "status": "PREPARED_BLOCKED_ON_NETWORK_AND_LIVE_ECONOMIC_EVIDENCE"

@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   return {
   // Vite otherwise copies public/idl/localnet-idl.json into the Devnet artifact.
   publicDir: mode === 'devnet' ? false : 'public',
-  // Separate entry graph: the Devnet build never imports wallet or transaction modules.
+  // Separate entry graph: the Devnet build excludes transaction signing modules.
   plugins: mode === 'devnet' ? [react(), {
     name: 'conatus-devnet-entry',
     generateBundle() {

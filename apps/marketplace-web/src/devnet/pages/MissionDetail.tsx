@@ -32,8 +32,8 @@ export default function MissionDetail() {
   return <div className="devnet-workspace-page">
     <PageHeader eyebrow={c('MISSION / VERIFIED WORKORDER', 'MISIÓN / ORDEN VERIFICADA')}
       title={c('WorkOrder detail', 'Detalle de orden')}
-      description={c('A read-only view of the published on-chain WorkOrder fields.',
-        'Una vista de solo lectura de los campos on-chain publicados de la orden.')} />
+      description={c('A read-only view of published and freshly observed WorkOrder fields.',
+        'Una vista de solo lectura de campos publicados y observados en vivo de la orden.')} />
     <CatalogNotice />
     {catalog && <>
       {!record && <div className="devnet-unavailable" role="status"><Icon name="missions" /><div>

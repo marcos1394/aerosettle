@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { reviewWorkOrderPhase, WORKORDER_PHASES } from '../devnet/workorder/lifecycle.ts';
 import type { Catalog, VerifiedAgent, VerifiedWorkOrder } from '../devnet/catalog.ts';
 import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
+import type { LiveWorkOrder } from '../devnet/workorder/liveOrder.ts';
 
 const order = {
   work_order_account: '4'.repeat(32), work_order_id: 'a'.repeat(64),
@@ -114,4 +115,27 @@ test('alternate genesis, mint and inconsistent Open flag are rejected explicitly
   const inconsistentOpen = reviewWorkOrderPhase({ ...input, phase: 'CLAIM',
     order: { ...order, status: 'Open', is_open: false } });
   assert.ok(inconsistentOpen.blockers.includes('APPROVED_CONTEXT_MISMATCH'));
+});
+
+test('a matching live account can establish a role candidate but never unlock signature', () => {
+  const claimed = { ...order, status: 'Claimed' as const };
+  const live = { provenance: 'LIVE_RPC_READ_ONLY', slot: 100,
+    status: 'Claimed', workOrderPda: claimed.work_order_account,
+    claimedAgent: agent.agent_account, verifier: 'C'.repeat(32),
+    escrowPda: 'D'.repeat(32), escrowBalanceBaseUnits: '1000000',
+    totalAmountBaseUnits: '1000000', beneficiary: agent.owner,
+    paymentModel: 'Fixed', completionBps: null,
+    expectedPayoutBaseUnits: null, expectedRefundBaseUnits: null } as LiveWorkOrder;
+  const review = reviewWorkOrderPhase({ ...input, phase: 'SUBMIT', order: claimed,
+    catalog: { ...catalog, workorders: [claimed] }, live,
+    wallet: { ...wallet, address: agent.signing_authority } });
+  assert.ok(!review.blockers.includes('LIVE_ACCOUNT_REQUIRED'));
+  assert.ok(!review.blockers.includes('ROLE_NOT_PROVEN'));
+  assert.ok(review.blockers.includes('WALLET_NETWORK_UNVERIFIED'));
+  assert.equal(review.mayRequestSignature, false);
+  const changed = reviewWorkOrderPhase({ ...input, phase: 'SUBMIT', order: claimed,
+    catalog: { ...catalog, workorders: [claimed] },
+    live: { ...live, workOrderPda: 'X'.repeat(32) },
+    wallet: { ...wallet, address: agent.signing_authority } });
+  assert.ok(changed.blockers.includes('LIVE_ACCOUNT_REQUIRED'));
 });
