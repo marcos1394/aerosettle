@@ -6,19 +6,29 @@
   "evidence_class": "READ_ONLY_PREPARATION",
   "phases_reviewable": ["CREATE", "FUND", "CLAIM", "SUBMIT", "VERIFY", "SETTLE"],
   "active_wallet_network_verified": false,
+  "operation_bound_wallet_policy": "OWNER_ACCEPTED_CONDITIONALLY_AFTER_REAL_PHANTOM_AND_SOLFLARE_TESTS",
+  "real_phantom_solflare_transaction_tests": "PENDING_REAL_WALLET_E2E",
   "public_snapshot_is_financial_authority": false,
   "transaction_builders_in_public_bundle": false,
-  "simulation_complete": false,
+  "approved_six_phase_builders_in_sdk": true,
+  "browser_simulation_complete": false,
+  "devnet_create_unsigned_simulation": "PASS_LIVE_RPC_NO_SIGNATURE_NO_SEND",
+  "sdk_unsigned_simulation_tested_with_injected_rpc": true,
   "human_signature_requested": false,
   "transactions_submitted": 0,
-  "localnet_e2e_complete": false,
+  "localnet_e2e_complete": true,
+  "localnet_browser_wallet_e2e_complete": false,
+  "localnet_con56_adversarial_matrix_complete": true,
+  "localnet_adversarial_result": "PASS_7_REJECTED_SIMULATIONS_STATE_UNCHANGED_AND_FINALIZED_POSITIVE_RESTART",
+  "localnet_single_full_scenario": "PASS_FINALIZED_LIVE_RPC_AND_SQLITE_RESTART",
+  "localnet_existing_five_scenario_matrix": "PASS_4_FINALIZED_1_ANCHOR_REJECTED_SQLITE_RESTART",
   "devnet_e2e_complete": false,
   "live_rpc_reconciliation_complete": false,
   "local_validation": {
     "web_tests_passed": 100,
     "new_lifecycle_cases_passed": 7,
     "new_live_rpc_cases_passed": 5,
-    "transaction_sdk_tests_passed": 10,
+    "transaction_sdk_tests_passed": 16,
     "typescript": "PASS",
     "devnet_build": "PASS",
     "localnet_build": "PASS",
@@ -28,6 +38,10 @@
     "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE",
     "live_devnet_account_read": "PASS_FINALIZED_READ_ONLY_SLOT_528111831"
   },
-  "github_ci": "PENDING_BRANCH_PUSH",
-  "status": "PREPARED_BLOCKED_ON_NETWORK_AND_LIVE_ECONOMIC_EVIDENCE"
+  "github_ci": {
+    "audited_commit": "69c63dd153486e1ff0332f2a9eec129528020e46",
+    "result": "PASS_7_OF_7_WORKFLOWS",
+    "new_commit_result": "FOLLOW_PR_60_CHECKS_AFTER_PUSH"
+  },
+  "status": "PREPARED_BLOCKED_ON_BROWSER_WALLET_NETWORK_AND_HUMAN_SIGNED_DEVNET_E2E"
 }

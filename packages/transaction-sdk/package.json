@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Localnet-only unsigned transaction builder for AeroSettle",
+  "description": "Approved Localnet and Devnet WorkOrder instruction builders with read-only simulation gates",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

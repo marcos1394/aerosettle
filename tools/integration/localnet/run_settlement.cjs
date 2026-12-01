@@ -103,6 +103,29 @@ async function chainNow() {
   return info.data.readBigInt64LE(32);
 }
 async function balance(pubkey) { return (await getAccount(connection, pubkey, 'confirmed')).amount; }
+async function con56RejectedSimulation(name, ix, payer, signers, expected, order, expectedStatus,
+  expiredBlockhash = false) {
+  const {blockhash: freshBlockhash} = await connection.getLatestBlockhash('confirmed');
+  const blockhash = expiredBlockhash ? Keypair.generate().publicKey.toBase58() : freshBlockhash;
+  const tx = new Transaction({feePayer: payer.publicKey, recentBlockhash: blockhash}).add(ix);
+  tx.sign(...[...new Map([payer, ...signers].map(k => [k.publicKey.toBase58(), k])).values()]);
+  const response = await fetch(rpcUrl, {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params: [
+      tx.serialize().toString('base64'), {encoding: 'base64', commitment: 'confirmed', sigVerify: true,
+        replaceRecentBlockhash: false} ]})});
+  if (!response.ok) throw Error(`CON56 ${name} RPC HTTP ${response.status}`);
+  const body = await response.json();
+  const result = body.result?.value;
+  const errorText = [JSON.stringify(body.error || result?.err), ...(result?.logs || [])].join('\n');
+  if (!(result?.err || body.error) || (expected && !errorText.includes(expected)))
+    throw Error(`CON56 ${name} did not reject as expected: ${errorText}`);
+  const current = await connection.getAccountInfo(order, 'confirmed');
+  if (!current || current.data[307] !== expectedStatus)
+    throw Error(`CON56 ${name} changed WorkOrder status`);
+  return {case: name, result: 'SIMULATION_REJECTED_NO_SEND', expected_error: expected || 'ANY_ERROR',
+    observed_error: errorText.slice(0, 400), work_order_pda: order.toBase58(),
+    status_unchanged: true};
+}
 function attestationHash(orderId, receipt, manifest, verifier, bps, verifiedAt) {
   const b = Buffer.alloc(2); b.writeUInt16LE(bps);
   const t = Buffer.alloc(8); t.writeBigInt64LE(verifiedAt);
@@ -148,6 +171,7 @@ async function execute() {
   }
   const cases = allCases.filter(x => selected.includes(x.name));
   const evidence = [];
+  const adversarial = [];
   for (const spec of cases) {
     process.stdout.write(`Starting ${spec.name}\n`);
     const owner = spec.shared ? creator : Keypair.generate();
@@ -174,6 +198,31 @@ async function execute() {
       protocol_config: config, work_order: order, creator: creator.publicKey,
       system_program: SystemProgram.programId,
     }, {args: createArgs}), creator));
+    if (process.env.CON56_NEGATIVES === '1' && spec.name === 'full') {
+      const unauthorized = Keypair.generate();
+      await finalized(await connection.requestAirdrop(unauthorized.publicKey, 2_000_000_000));
+      const unauthorizedSource = await createAccount(connection, creator, mint,
+        unauthorized.publicKey, Keypair.generate());
+      await mintToChecked(connection, creator, mint, unauthorizedSource, creator,
+        10_000_000n, 6);
+      const fundAccounts = {protocol_config: config, work_order: order, creator: creator.publicKey,
+        mint, creator_token_account: source, escrow_vault: vault,
+        token_program: TOKEN_PROGRAM_ID, system_program: SystemProgram.programId};
+      adversarial.push(await con56RejectedSimulation('wrong_creator',
+        instruction('fund_work_order', {...fundAccounts, creator: unauthorized.publicKey,
+          creator_token_account: unauthorizedSource}),
+        creator, [unauthorized], 'UnauthorizedCreator', order, 0));
+      const otherMint = await createMint(connection, creator, creator.publicKey, null, 6);
+      adversarial.push(await con56RejectedSimulation('wrong_mint',
+        instruction('fund_work_order', {...fundAccounts, mint: otherMint}),
+        creator, [], 'InvalidTokenMint', order, 0));
+      adversarial.push(await con56RejectedSimulation('substituted_escrow',
+        instruction('fund_work_order', {...fundAccounts, escrow_vault: Keypair.generate().publicKey}),
+        creator, [], 'ConstraintSeeds', order, 0));
+      adversarial.push(await con56RejectedSimulation('expired_blockhash',
+        instruction('fund_work_order', fundAccounts), creator, [],
+        'Blockhash', order, 0, true));
+    }
     await finalized(await send(instruction('fund_work_order', {
       protocol_config: config, work_order: order, creator: creator.publicKey, mint,
       creator_token_account: source, escrow_vault: vault,
@@ -185,10 +234,23 @@ async function execute() {
     }, {agent_id: agentId, signing_authority: device.publicKey,
       agent_type: 'Drone', capabilities: 1n | 32n | (1n << 15n),
       metadata_hash: sha(Buffer.from(`CON-34:agent:${spec.name}`))}), creator, [owner]));
+    if (process.env.CON56_NEGATIVES === '1' && spec.name === 'full') {
+      const unauthorized = Keypair.generate();
+      adversarial.push(await con56RejectedSimulation('wrong_agent_signer',
+        instruction('claim_work_order', {protocol_config: config, work_order: order,
+          agent_account: agent, agent_signer: unauthorized.publicKey}), creator,
+        [unauthorized], 'InvalidAgentSigner', order, 1));
+    }
     await finalized(await send(instruction('claim_work_order', {
       protocol_config: config, work_order: order, agent_account: agent,
       agent_signer: device.publicKey,
     }), creator, [device]));
+    if (process.env.CON56_NEGATIVES === '1' && spec.name === 'full') {
+      adversarial.push(await con56RejectedSimulation('incompatible_status',
+        instruction('claim_work_order', {protocol_config: config, work_order: order,
+          agent_account: agent, agent_signer: device.publicKey}), creator,
+        [device], 'WorkOrderNotOpen', order, 2));
+    }
     const started = await chainNow();
     const receipt = sha(Buffer.from(`CON-34:receipt:${spec.name}`));
     const manifest = sha(Buffer.from(`CON-34:evidence:${spec.name}`));
@@ -247,11 +309,19 @@ async function execute() {
       settlement_beneficiary: owner.publicKey.toBase58(), operator_token_account: destination.toBase58(),
       creator_refund_token_account: refund.toBase58(), initial_balances: before,
       final_balances: after, expected_payout: String(payout), creator_refund: String(total - payout)});
+    if (process.env.CON56_NEGATIVES === '1' && spec.name === 'full') {
+      adversarial.push(await con56RejectedSimulation('already_settled_duplicate', settle,
+        creator, [], 'SettlementNotVerified', order, 5));
+      if (await balance(vault) !== 0n || await balance(destination) !== BigInt(after.operator))
+        throw Error('CON56 duplicate changed SPL balances');
+    }
     process.stdout.write(`${spec.name}: ${sig} finalized at slot ${tx.slot}\n`);
   }
   fs.mkdirSync(path.dirname(reportPath), {recursive: true});
   fs.writeFileSync(reportPath, JSON.stringify({environment: 'isolated-localnet', genesis_hash: genesis,
-    program_id: programId.toBase58(), scenarios: evidence}, null, 2) + '\n', {flag: 'wx', mode: 0o600});
+    program_id: programId.toBase58(), scenarios: evidence,
+    ...(process.env.CON56_NEGATIVES === '1' ? {con56_adversarial_simulations: adversarial} : {})},
+  null, 2) + '\n', {flag: 'wx', mode: 0o600});
 }
 async function verify() {
   const report = JSON.parse(fs.readFileSync(reportPath));
