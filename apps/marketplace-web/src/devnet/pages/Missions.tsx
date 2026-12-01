@@ -28,6 +28,7 @@ export default function Missions() {
         'WorkOrders on-chain indexadas desde Devnet. Crear, financiar, reclamar y liquidar permanecen deshabilitados.')} />
     <CatalogNotice />
     <SourceLegend />
+    <p><Link className="button" to="/app/missions/prepare">{c('Review mission creation', 'Revisar creación de misión')}</Link></p>
     {catalog && <>
       <div className="missions-toolbar">
         <label>{c('Search verified fields', 'Buscar campos verificados')}<input value={search}

@@ -6,6 +6,7 @@ import { useDevnetData } from '../DevnetDataProvider.tsx';
 import { explorerUrl, parseWorkOrder, type VerifiedWorkOrder } from '../catalog.ts';
 import { fetchRecord } from '../index.ts';
 import { Address, CapabilityChips, CatalogNotice, ProofBadge } from './common.tsx';
+import { WorkOrderReviewPanel } from '../workorder/WorkOrderReviewPanel.tsx';
 
 export default function MissionDetail() {
   const c = useCopy();
@@ -31,8 +32,8 @@ export default function MissionDetail() {
   return <div className="devnet-workspace-page">
     <PageHeader eyebrow={c('MISSION / VERIFIED WORKORDER', 'MISIÓN / ORDEN VERIFICADA')}
       title={c('WorkOrder detail', 'Detalle de orden')}
-      description={c('A read-only view of the published on-chain WorkOrder fields.',
-        'Una vista de solo lectura de los campos on-chain publicados de la orden.')} />
+      description={c('A read-only view of published and freshly observed WorkOrder fields.',
+        'Una vista de solo lectura de campos publicados y observados en vivo de la orden.')} />
     <CatalogNotice />
     {catalog && <>
       {!record && <div className="devnet-unavailable" role="status"><Icon name="missions" /><div>
@@ -61,6 +62,7 @@ export default function MissionDetail() {
         <div className="devnet-inline-actions"><a className="button" href={explorerUrl(record.work_order_account)} target="_blank" rel="noopener noreferrer">Solana Explorer ↗</a>
           <Link className="button" to="/app/missions">{c('Back to missions', 'Volver a misiones')}</Link></div>
       </article>}
+      {record && <WorkOrderReviewPanel order={record} />}
     </>}
   </div>;
 }

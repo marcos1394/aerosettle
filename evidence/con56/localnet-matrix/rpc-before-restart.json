@@ -1,0 +1,91 @@
+{
+  "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+  "finalized_slot_at_probe": 1300,
+  "first_available_block": 0,
+  "minimum_ledger_slot": 0,
+  "agave_version": {
+    "feature-set": 3345198602,
+    "solana-core": "4.1.2"
+  },
+  "ledger_bytes": 1448528001,
+  "disk_free_bytes": 2780155904,
+  "transactions": [
+    {
+      "scenario": "full",
+      "transaction_signature": "3djady2vT5HCFs9z77SjhN1H3xTCpJA33DKYHxVGXhG9Sp7Wh6fbpghRFXxwSq64BzBsBzRCGPUz32sd7q5ag3AL",
+      "expected_slot": 306,
+      "status_slot": 306,
+      "status_confirmation": "finalized",
+      "status_error": null,
+      "transaction_slot": 306,
+      "transaction_error": null,
+      "block_hash": "8WDEqRrTWrxgqumjLQiHfLDHruJjasxVDKzqoQ4mrh73",
+      "block_contains_signature": true,
+      "account_owner": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "account_data_sha256": "2717ae8390819334720962aaced855f2de1d67e578c379b93e70843c10c2aa92",
+      "token_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "0"
+      }
+    },
+    {
+      "scenario": "zero",
+      "transaction_signature": "2athzYf4jatUJVpKUzzfuCnoBNdkAMarsqSY9jJsUDwRHkGbiNpMTCVuWsnDVLLHdWLTbHfPZcW9AE1pJXxkp8Rn",
+      "expected_slot": 572,
+      "status_slot": 572,
+      "status_confirmation": "finalized",
+      "status_error": null,
+      "transaction_slot": 572,
+      "transaction_error": null,
+      "block_hash": "4Z6eXBzdU5B4StCjyCvSvHzZ1VG94TfS8yCnKXuhA12e",
+      "block_contains_signature": true,
+      "account_owner": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "account_data_sha256": "61ab5c12cc1a2e6f2d6bce4bd47bb2bf5a4a999a0f47c9e7d744f5909a7dd89b",
+      "token_balances": {
+        "vault": "0",
+        "operator": "0",
+        "refund": "10000000"
+      }
+    },
+    {
+      "scenario": "proportional",
+      "transaction_signature": "pQJfCNQaTqqqE4ywuQHHrrcyJh4AbvTvr2yS58sP1RZftozsCiN9HTXntcbp3xuZGSN2y3SqmEhqCRP3iz9QEYu",
+      "expected_slot": 837,
+      "status_slot": 837,
+      "status_confirmation": "finalized",
+      "status_error": null,
+      "transaction_slot": 837,
+      "transaction_error": null,
+      "block_hash": "D2B1defXv7v4XYjkqLankiwKjsjLPSHYAJt7Ga3Dn47p",
+      "block_contains_signature": true,
+      "account_owner": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "account_data_sha256": "87370acd81a2ddd6e4685f6a213cdbaf6082da703fa06e67a1647cd126de2c94",
+      "token_balances": {
+        "vault": "0",
+        "operator": "6000000",
+        "refund": "4000000"
+      }
+    },
+    {
+      "scenario": "valid_shared",
+      "transaction_signature": "imHDJcGX6PPAHVa4YP7fNGUqn7C8F1xyWAWEn2jLQeKRgJuYn6keTCt2xG9MYvBQTPW5rEYvVqw3Ax6oHJFFYzS",
+      "expected_slot": 1298,
+      "status_slot": 1298,
+      "status_confirmation": "finalized",
+      "status_error": null,
+      "transaction_slot": 1298,
+      "transaction_error": null,
+      "block_hash": "5DS8qu5Xvqm9NckUMr4D64etGxS48VKfNH5sRkanxwB3",
+      "block_contains_signature": true,
+      "account_owner": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "account_data_sha256": "69126b766baf703186f580fff1f57cd4e6308641713f0ebb036c0dc77c6b85ec",
+      "token_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "10000000"
+      }
+    }
+  ],
+  "errors": []
+}

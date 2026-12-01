@@ -12,6 +12,19 @@ export const PROGRAM_ID = new PublicKey(
 export const LOCALNET_GENESIS =
   'HP9XKTusRPGC78EFDpR9xdEq6simL2vqyDdrMvn6Vacg';
 
+export const DEVNET_GENESIS =
+  'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+export const DEVNET_TEST_MINT = new PublicKey(
+  'HpfaV9oRuTN1b3ktDKvJoWqUWFZ1o9VFmhejxxqQ1vyh'
+);
+export const SPL_TOKEN_PROGRAM_ID = new PublicKey(
+  'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
+);
+const APPROVED_IDL_SHA256 = {
+  localnet: '73d2f8b0e5184229deae81d08ba5742765f4bc2ba21f325d0da223f765fa5c98',
+  devnet: 'a6e436aa1c6468b4f518b742e40a2664e38dcdf7bc1419e53e1624444888e15d',
+} as const;
+
 const U64_MAX = (1n << 64n) - 1n;
 const I64_MAX = (1n << 63n) - 1n;
 
@@ -212,6 +225,13 @@ function encodeValue(
 ): Buffer {
   if (type === 'u64') return u64(value as bigint);
   if (type === 'i64') return i64(value as bigint);
+  if (type === 'u16') {
+    if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 65535)
+      throw new RangeError('Invalid u16');
+    const result = Buffer.alloc(2);
+    result.writeUInt16LE(Number(value));
+    return result;
+  }
 
   if (type === 'pubkey' || type === 'publicKey') {
     if (!(value instanceof PublicKey)) {
@@ -590,4 +610,319 @@ export async function signReviewedTransaction(
   }
 
   return signed;
+}
+
+export type WorkOrderPhase = 'CREATE' | 'FUND' | 'CLAIM' | 'SUBMIT' |
+  'VERIFY' | 'SETTLE';
+type WorkOrderState = 'Draft' | 'Open' | 'Claimed' | 'Submitted' | 'Verified';
+export type WorkOrderBuildInput = {
+  network: 'localnet' | 'devnet';
+  genesisHash: string;
+  /** Exact bytes of the independently approved IDL, including whitespace. */
+  idlText: string;
+  phase: WorkOrderPhase;
+  observedStatus: WorkOrderState | null;
+  creator: PublicKey;
+  workOrderId: Uint8Array;
+  tokenMint: PublicKey;
+  feePayer: PublicKey;
+  recentBlockhash: string;
+  lastValidBlockHeight: number;
+  agentId?: Uint8Array;
+  agentSigner?: PublicKey;
+  verifier?: PublicKey;
+  beneficiary?: PublicKey;
+  creatorTokenAccount?: PublicKey;
+  creatorTokenOwner?: PublicKey;
+  creatorTokenMint?: PublicKey;
+  operatorTokenAccount?: PublicKey;
+  operatorTokenOwner?: PublicKey;
+  creatorRefundTokenAccount?: PublicKey;
+  creatorRefundOwner?: PublicKey;
+  /** Complete IDL argument map. No value is inferred from a catalog snapshot. */
+  args?: Record<string, unknown>;
+};
+export type WorkOrderInstructionPlan = {
+  transaction: Transaction;
+  unsignedBase64: string;
+  messageSha256: string;
+  approvalSha256: string;
+  instructionDataHex: string;
+  review: {
+    network: 'localnet' | 'devnet'; genesisHash: string; phase: WorkOrderPhase;
+    programId: string; idlSha256: string; protocolConfig: string;
+    workOrder: string; escrow: string; tokenMint: string;
+    tokenProgram: string; feePayer: string; blockhash: string;
+    lastValidBlockHeight: number;
+    accounts: { pubkey: string; isSigner: boolean; isWritable: boolean }[];
+  };
+};
+
+const WORKORDER_PHASES: Record<WorkOrderPhase, {
+  instruction: string; discriminatorHex: string; before: WorkOrderState | null;
+  accounts: readonly [string, boolean, boolean][];
+}> = {
+  CREATE: { instruction: 'create_work_order', discriminatorHex: '8f11f8c8d9550aaf',
+    before: null, accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['creator', true, true], ['system_program', false, false]] },
+  FUND: { instruction: 'fund_work_order', discriminatorHex: '78737931fa111259',
+    before: 'Draft', accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['creator', true, true], ['mint', false, false], ['creator_token_account', false, true],
+      ['escrow_vault', false, true], ['token_program', false, false],
+      ['system_program', false, false]] },
+  CLAIM: { instruction: 'claim_work_order', discriminatorHex: 'ee8e4930b2056fc3',
+    before: 'Open', accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['agent_account', false, false], ['agent_signer', true, false]] },
+  SUBMIT: { instruction: 'submit_execution', discriminatorHex: '0b91bcdf0a5043a1',
+    before: 'Claimed', accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['agent_account', false, true], ['agent_signer', true, false]] },
+  VERIFY: { instruction: 'verify_execution', discriminatorHex: 'dd482ed4ecc8af8a',
+    before: 'Submitted', accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['verifier', true, false]] },
+  SETTLE: { instruction: 'settle_work_order', discriminatorHex: 'a2462d3deabc0c76',
+    before: 'Verified', accounts: [['protocol_config', false, false], ['work_order', false, true],
+      ['escrow_vault', false, true], ['mint', false, false],
+      ['operator_token_account', false, true], ['creator_refund_token_account', false, true],
+      ['token_program', false, false]] },
+};
+
+function requirePublicKey(value: PublicKey | undefined, label: string): PublicKey {
+  if (!(value instanceof PublicKey) || value.equals(SystemProgram.programId))
+    throw new Error(`Missing or invalid ${label}`);
+  return value;
+}
+
+function matchingKey(a: PublicKey | undefined, b: PublicKey): boolean {
+  return a instanceof PublicKey && a.equals(b);
+}
+
+/** Builds one reviewed, unsigned instruction. Account observations and simulation are separate gates. */
+export async function buildApprovedWorkOrderInstruction(
+  input: WorkOrderBuildInput
+): Promise<WorkOrderInstructionPlan> {
+  const expectedGenesis = input.network === 'devnet' ? DEVNET_GENESIS : LOCALNET_GENESIS;
+  if (input.genesisHash !== expectedGenesis ||
+    (input.network === 'devnet' && !input.tokenMint.equals(DEVNET_TEST_MINT)))
+    throw new Error('Approved network or test mint mismatch');
+  const idlSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(input.idlText))).toString('hex');
+  if (idlSha256 !== APPROVED_IDL_SHA256[input.network])
+    throw new Error('Approved IDL bytes mismatch');
+  const idl = JSON.parse(input.idlText) as TransactionIdl;
+  if (idl.address !== PROGRAM_ID.toBase58()) throw new Error('Approved Program ID mismatch');
+  const spec = WORKORDER_PHASES[input.phase];
+  if (!spec || input.observedStatus !== spec.before)
+    throw new Error('WorkOrder out of sequence');
+  const creator = requirePublicKey(input.creator, 'creator');
+  const mint = requirePublicKey(input.tokenMint, 'mint');
+  const payer = requirePublicKey(input.feePayer, 'fee payer');
+  const orderId = bytes32(input.workOrderId, 'workOrderId');
+  const config = PublicKey.findProgramAddressSync([Buffer.from('protocol_config')], PROGRAM_ID)[0];
+  const order = PublicKey.findProgramAddressSync([
+    Buffer.from('work_order'), config.toBuffer(), creator.toBuffer(), orderId,
+  ], PROGRAM_ID)[0];
+  const escrow = PublicKey.findProgramAddressSync([
+    Buffer.from('escrow'), order.toBuffer(),
+  ], PROGRAM_ID)[0];
+  const mapping: Record<string, PublicKey | undefined> = {
+    protocolconfig: config, workorder: order, creator,
+    systemprogram: SystemProgram.programId, mint,
+    escrowvault: escrow, tokenprogram: SPL_TOKEN_PROGRAM_ID,
+    creatortokenaccount: input.creatorTokenAccount,
+    agentaccount: input.agentId && PublicKey.findProgramAddressSync([
+      Buffer.from('agent'), config.toBuffer(), bytes32(input.agentId, 'agentId'),
+    ], PROGRAM_ID)[0],
+    agentsigner: input.agentSigner, verifier: input.verifier,
+    operatortokenaccount: input.operatorTokenAccount,
+    creatorrefundtokenaccount: input.creatorRefundTokenAccount,
+  };
+  if ((input.phase === 'CREATE' || input.phase === 'FUND') && !payer.equals(creator))
+    throw new Error('Creator must be human fee payer');
+  if ((input.phase === 'CLAIM' || input.phase === 'SUBMIT') &&
+    !matchingKey(input.agentSigner, payer))
+    throw new Error('Agent signer must be human fee payer');
+  if (input.phase === 'VERIFY' && !matchingKey(input.verifier, payer))
+    throw new Error('Verifier must be human fee payer');
+  if (input.phase === 'FUND' &&
+    (!matchingKey(input.creatorTokenOwner, creator) ||
+      !matchingKey(input.creatorTokenMint, mint)))
+    throw new Error('Creator token source identity mismatch');
+  if (input.phase === 'SETTLE') {
+    const beneficiary = requirePublicKey(input.beneficiary, 'beneficiary');
+    const operator = requirePublicKey(input.operatorTokenAccount, 'operator token account');
+    const refund = requirePublicKey(input.creatorRefundTokenAccount, 'creator refund account');
+    if (!matchingKey(input.operatorTokenOwner, beneficiary) ||
+      !matchingKey(input.creatorRefundOwner, creator) ||
+      operator.equals(escrow) || refund.equals(escrow) ||
+      (operator.equals(refund) && !creator.equals(beneficiary)))
+      throw new Error('Settlement destination identity mismatch');
+  }
+  const definition = unique(idl.instructions, spec.instruction);
+  if (Buffer.from(definition.discriminator).toString('hex') !== spec.discriminatorHex ||
+    definition.accounts.length !== spec.accounts.length ||
+    definition.accounts.some((meta, index) => {
+      const [name, signer, writable] = spec.accounts[index]!;
+      return normalize(meta.name) !== normalize(name) ||
+        Boolean(meta.signer ?? meta.isSigner) !== signer ||
+        Boolean(meta.writable ?? meta.isMut) !== writable;
+    })) throw new Error('Approved instruction layout mismatch');
+  const args = input.args ?? {};
+  checkFields(definition.args, Object.keys(args));
+  if (input.phase === 'CREATE') {
+    const createArgs = args.args as Record<string, unknown> | undefined;
+    const terms = createArgs?.settlement as Record<string, unknown> | undefined;
+    if (!createArgs || !terms ||
+      !Buffer.from(createArgs.work_order_id as Uint8Array ?? []).equals(orderId) ||
+      !matchingKey(terms.token_mint as PublicKey, mint) ||
+      !matchingKey(terms.verifier as PublicKey, requirePublicKey(input.verifier, 'verifier')))
+      throw new Error('Create terms mismatch');
+  }
+  const accounts = definition.accounts.map((meta, index) => {
+    const pubkey = normalize(meta.name) === 'systemprogram' ? SystemProgram.programId :
+      requirePublicKey(mapping[normalize(meta.name)], meta.name);
+    if (meta.address && meta.address !== pubkey.toBase58())
+      throw new Error('Approved fixed address mismatch');
+    const [, isSigner, isWritable] = spec.accounts[index]!;
+    return { pubkey, isSigner, isWritable };
+  });
+  const data = Buffer.concat([discriminator(definition), ...definition.args.map(field => {
+    const key = Object.keys(args).find(k => normalize(k) === normalize(field.name));
+    if (!key) throw new Error(`Missing argument ${field.name}`);
+    return encodeValue(idl, field.type, args[key]);
+  })]);
+  new PublicKey(input.recentBlockhash);
+  if (!Number.isSafeInteger(input.lastValidBlockHeight) || input.lastValidBlockHeight <= 0)
+    throw new Error('Invalid last valid block height');
+  const transaction = new Transaction({ feePayer: payer,
+    recentBlockhash: input.recentBlockhash }).add(new TransactionInstruction({
+      programId: PROGRAM_ID, keys: accounts, data,
+    }));
+  const messageSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    transaction.serializeMessage())).toString('hex');
+  const review = { network: input.network, genesisHash: input.genesisHash,
+      phase: input.phase, programId: PROGRAM_ID.toBase58(), idlSha256,
+      protocolConfig: config.toBase58(), workOrder: order.toBase58(),
+      escrow: escrow.toBase58(), tokenMint: mint.toBase58(),
+      tokenProgram: SPL_TOKEN_PROGRAM_ID.toBase58(),
+      feePayer: payer.toBase58(), blockhash: input.recentBlockhash,
+      lastValidBlockHeight: input.lastValidBlockHeight,
+      accounts: accounts.map(({ pubkey, isSigner, isWritable }) => ({
+        pubkey: pubkey.toBase58(), isSigner, isWritable,
+      })) };
+  const approvalSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(`${messageSha256}:${JSON.stringify(review)}`))).toString('hex');
+  return { transaction,
+    unsignedBase64: transaction.serialize({ requireAllSignatures: false,
+      verifySignatures: false }).toString('base64'),
+    messageSha256, approvalSha256, instructionDataHex: data.toString('hex'), review };
+}
+
+export type WorkOrderRpc = (method: string, params: unknown[]) => Promise<unknown>;
+export type WorkOrderSimulation = {
+  stage: 'SIMULATED'; messageSha256: string; approvalSha256: string; blockhash: string;
+  lastValidBlockHeight: number; observedBlockHeight: number;
+  feeLamports: number; rentLamports: number; maxPayerDebitLamports: number;
+  simulationSlot: number; unitsConsumed: number | null;
+};
+
+function rpcContext(value: unknown, label: string): { slot: number; value: unknown } {
+  const result = value as { context?: { slot?: unknown }; value?: unknown } | null;
+  if (!result || !Number.isSafeInteger(result.context?.slot) ||
+    Number(result.context!.slot) < 0 || !('value' in result))
+    throw new Error(`${label} RPC response incomplete`);
+  return { slot: Number(result.context!.slot), value: result.value };
+}
+
+/** Quotes and simulates the exact unsigned message. It never signs or broadcasts. */
+export async function simulateApprovedWorkOrderInstruction(
+  plan: WorkOrderInstructionPlan, rpc: WorkOrderRpc,
+  limits: { maxFeeLamports: number; maxRentLamports: number }
+): Promise<WorkOrderSimulation> {
+  if (![limits.maxFeeLamports, limits.maxRentLamports].every(value =>
+    Number.isSafeInteger(value) && value >= 0)) throw new Error('Invalid financial caps');
+  const parsed = Transaction.from(Buffer.from(plan.unsignedBase64, 'base64'));
+  const message = parsed.serializeMessage();
+  const digest = Buffer.from(await crypto.subtle.digest('SHA-256', message)).toString('hex');
+  const approval = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(`${digest}:${JSON.stringify(plan.review)}`))).toString('hex');
+  if (digest !== plan.messageSha256 ||
+    approval !== plan.approvalSha256 ||
+    !Buffer.from(plan.transaction.serializeMessage()).equals(message) ||
+    parsed.signatures.some(item => item.signature !== null) ||
+    parsed.instructions.length !== 1 ||
+    parsed.instructions[0]!.data.toString('hex') !== plan.instructionDataHex ||
+    parsed.instructions[0]!.programId.toBase58() !== plan.review.programId ||
+    parsed.feePayer?.toBase58() !== plan.review.feePayer ||
+    parsed.recentBlockhash !== plan.review.blockhash ||
+    JSON.stringify(parsed.instructions[0]!.keys.map(({ pubkey, isSigner, isWritable }) => ({
+      pubkey: pubkey.toBase58(), isSigner, isWritable,
+    }))) !== JSON.stringify(plan.review.accounts))
+    throw new Error('Reviewed transaction changed');
+  if (await rpc('getGenesisHash', []) !== plan.review.genesisHash)
+    throw new Error('Simulation RPC genesis mismatch');
+  const height = await rpc('getBlockHeight', [{ commitment: 'confirmed' }]);
+  if (!Number.isSafeInteger(height) || Number(height) < 0 ||
+    Number(height) > plan.review.lastValidBlockHeight)
+    throw new Error('Reviewed blockhash expired or height unavailable');
+  const validity = rpcContext(await rpc('isBlockhashValid', [plan.review.blockhash,
+    { commitment: 'confirmed' }]), 'Blockhash');
+  if (validity.value !== true) throw new Error('Reviewed blockhash is not valid');
+  const fee = rpcContext(await rpc('getFeeForMessage', [message.toString('base64'),
+    { commitment: 'confirmed' }]), 'Fee');
+  if (!Number.isSafeInteger(fee.value) || Number(fee.value) < 0 ||
+    Number(fee.value) > limits.maxFeeLamports)
+    throw new Error('Fee unavailable or exceeds cap');
+  const rentSize = plan.review.phase === 'CREATE' ? 585 :
+    plan.review.phase === 'FUND' ? 165 : 0;
+  const rent = rentSize ? await rpc('getMinimumBalanceForRentExemption',
+    [rentSize, { commitment: 'confirmed' }]) : 0;
+  if (!Number.isSafeInteger(rent) || Number(rent) < 0 ||
+    Number(rent) > limits.maxRentLamports)
+    throw new Error('Rent unavailable or exceeds cap');
+  const simulation = rpcContext(await rpc('simulateTransaction', [plan.unsignedBase64,
+    { encoding: 'base64', commitment: 'confirmed', sigVerify: false,
+      replaceRecentBlockhash: false }]), 'Simulation');
+  const result = simulation.value as { err?: unknown; unitsConsumed?: unknown } | null;
+  if (!result || !('err' in result) || result.err !== null)
+    throw new Error('Exact unsigned transaction simulation failed');
+  if (result.unitsConsumed !== undefined &&
+    (!Number.isSafeInteger(result.unitsConsumed) || Number(result.unitsConsumed) < 0))
+    throw new Error('Simulation units invalid');
+  const maxPayerDebitLamports = Number(fee.value) + Number(rent);
+  if (!Number.isSafeInteger(maxPayerDebitLamports)) throw new Error('Debit quote overflow');
+  return { stage: 'SIMULATED', messageSha256: digest, approvalSha256: approval,
+    blockhash: plan.review.blockhash,
+    lastValidBlockHeight: plan.review.lastValidBlockHeight,
+    observedBlockHeight: Number(height), feeLamports: Number(fee.value),
+    rentLamports: Number(rent), maxPayerDebitLamports,
+    simulationSlot: simulation.slot,
+    unitsConsumed: result.unitsConsumed === undefined ? null : Number(result.unitsConsumed) };
+}
+
+/** Verifies a wallet's returned bytes; it neither proves the wallet's active chain nor broadcasts. */
+export async function verifyWalletSignedWorkOrder(
+  plan: WorkOrderInstructionPlan, simulation: WorkOrderSimulation,
+  signedTransaction: Uint8Array, walletAccount: PublicKey
+): Promise<void> {
+  if (!(signedTransaction instanceof Uint8Array) ||
+    !(walletAccount instanceof PublicKey) ||
+    simulation.stage !== 'SIMULATED' ||
+    simulation.messageSha256 !== plan.messageSha256 ||
+    simulation.approvalSha256 !== plan.approvalSha256 ||
+    simulation.blockhash !== plan.review.blockhash ||
+    simulation.lastValidBlockHeight !== plan.review.lastValidBlockHeight ||
+    walletAccount.toBase58() !== plan.review.feePayer)
+    throw new Error('Signed operation approval context mismatch');
+  const parsed = Transaction.from(Buffer.from(signedTransaction));
+  const message = parsed.serializeMessage();
+  const digest = Buffer.from(await crypto.subtle.digest('SHA-256', message)).toString('hex');
+  const approval = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(`${digest}:${JSON.stringify(plan.review)}`))).toString('hex');
+  if (digest !== plan.messageSha256 || approval !== plan.approvalSha256 ||
+    !Buffer.from(plan.transaction.serializeMessage()).equals(message) ||
+    parsed.recentBlockhash !== plan.review.blockhash ||
+    parsed.feePayer?.toBase58() !== walletAccount.toBase58() ||
+    parsed.signatures.length !== plan.transaction.signatures.length ||
+    !parsed.verifySignatures(true))
+    throw new Error('Wallet signed a different or invalid message');
 }

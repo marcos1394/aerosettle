@@ -1,0 +1,40 @@
+{
+  "environment": "isolated-localnet",
+  "genesis_hash": "6pZaCE7hxRhciHRSqnz1fwBjryak9RstkPNVGa6bfVJp",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "scenarios": [
+    {
+      "scenario": "full",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:18999",
+      "genesis_hash": "6pZaCE7hxRhciHRSqnz1fwBjryak9RstkPNVGa6bfVJp",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "1tdhZEBEGJqDkKJuSFfbXzZszfkhnYD7q8bEbKzbTCJk3mzjZqhwftChzczXSfEdNn7NvaiRBSM3cNXTmdHfGx7",
+      "slot": 305,
+      "block_time": 1796087108,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "CfBHteEdaKAkH7dGKQoqSQEyqAPNyMwUF74rBpgGFWLg",
+      "agent_account": "3UxjBJKoGxy4MEZETpG3DZJSooaVY4zjGVKnULicdwUB",
+      "escrow_vault": "2rLNBvjQroBdHmdTEocqTqwGKZL7CsK54gyakVvgv6hG",
+      "mint": "9KJNCfHagTU2DrVEyBvgrxWpRF9KrQWnQLzGvx6dYTtZ",
+      "creator": "Nc2yJ3Cff1s9Cjtj3trXZb7sFDV4LGpQL83kGFmP1pK",
+      "settlement_beneficiary": "CiMLKjJLQ3rVTZev9ULGseS7kF35s28388973Mdo6jtA",
+      "operator_token_account": "5i7suJ6XkTZHz6zvwKTaGUVkjtHL8BJ5L1evn3sT66DB",
+      "creator_refund_token_account": "CniR5gKNcNdJJRkGdeKpp69Y81UQAwdejBSsT2Xaeb3G",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "0"
+      },
+      "expected_payout": "10000000",
+      "creator_refund": "0"
+    }
+  ]
+}
