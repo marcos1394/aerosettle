@@ -6,7 +6,9 @@ import { PublicKey } from '@solana/web3.js';
 import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
 import type { Rpc } from '../config/verify.ts';
 import type { VerifiedWorkOrder } from '../devnet/catalog.ts';
-import { fetchLiveWorkOrder } from '../devnet/workorder/liveOrder.ts';
+import { fetchDirectWorkOrder, fetchLiveWorkOrder } from '../devnet/workorder/liveOrder.ts';
+import { prepareFundOperation } from '../devnet/workorder/fundOperation.ts';
+import { readFileSync } from 'node:fs';
 
 const program = new PublicKey(DEVNET_MANIFEST.program_id);
 const config = PublicKey.findProgramAddressSync([Buffer.from('protocol_config')], program)[0];
@@ -50,10 +52,13 @@ function fixture(status: 'Verified' | 'Draft' = 'Verified') {
   orderId.copy(data, 41);
   creator.toBuffer().copy(data, 73);
   data.writeBigUInt64LE(3n, 106);
+  data.writeBigUInt64LE(7n, 114);
   new PublicKey(DEVNET_MANIFEST.token_mint).toBuffer().copy(data, 154);
   data.writeBigUInt64LE(1_000_001n, 186);
   data[194] = 1;
   verifier.toBuffer().copy(data, 195);
+  data.writeBigInt64LE(2_000_000_000n, 291);
+  data.writeBigInt64LE(2_000_086_400n, 299);
   if (status === 'Verified') {
     escrow.toBuffer().copy(data, 227);
     new PublicKey(DEVNET_MANIFEST.token_program).toBuffer().copy(data, 259);
@@ -63,6 +68,8 @@ function fixture(status: 'Verified' | 'Draft' = 'Verified') {
     data[532] = 1;
     data[533] = 0;
     data.writeUInt16LE(7350, 534);
+    data.writeBigInt64LE(1_800_000_000n, 552);
+    data.writeBigInt64LE(1_800_000_100n, 492);
   }
   const token = Buffer.alloc(165);
   new PublicKey(DEVNET_MANIFEST.token_mint).toBuffer().copy(token, 0);
@@ -95,6 +102,19 @@ test('finalized verified WorkOrder yields exact read-only terms and conservative
   assert.equal(result.expectedPayoutBaseUnits, '735000');
   assert.equal(result.expectedRefundBaseUnits, '265003');
   assert.equal(result.beneficiary, beneficiary.toBase58());
+  assert.equal(result.evidenceRequirements, '7');
+  assert.equal(result.claimedAtUnix, '1800000000');
+  assert.equal(result.executionEndedAtUnix, '1800000100');
+});
+
+test('newly created order can be loaded from finalized RPC without a published index row', async () => {
+  const f = fixture('Draft');
+  const direct = await fetchDirectWorkOrder(f.row.work_order_account, f.rpc);
+  assert.equal(direct.order.work_order_id, f.row.work_order_id);
+  assert.equal(direct.order.creator, f.row.creator);
+  assert.equal(direct.order.status, 'Draft');
+  assert.equal(direct.live.workOrderPda, f.row.work_order_account);
+  assert.equal(direct.live.totalAmountBaseUnits, '1000001');
 });
 
 test('draft has no fabricated escrow or settlement amounts', async () => {
@@ -139,4 +159,85 @@ test('escrow substitution, underfunding and non-finalized-shaped RPC fail closed
   const incomplete: Rpc = async (method, params) => method === 'getGenesisHash' ?
     DEVNET_MANIFEST.genesis_hash : { value: null };
   await assert.rejects(fetchLiveWorkOrder(f.row, incomplete), /WORKORDER_RPC_INCOMPLETE/);
+});
+
+function fundFixture(changes: { owner?: string; balance?: bigint;
+  escrowExists?: boolean; fee?: number; simulationError?: unknown } = {}) {
+  const f = fixture('Draft');
+  const calls: string[] = [];
+  const creatorKey = new PublicKey(f.row.creator);
+  const mintKey = new PublicKey(DEVNET_MANIFEST.token_mint);
+  const tokenKey = new PublicKey(DEVNET_MANIFEST.token_program);
+  const ataProgram = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
+  const source = PublicKey.findProgramAddressSync([
+    creatorKey.toBuffer(), tokenKey.toBuffer(), mintKey.toBuffer(),
+  ], ataProgram)[0].toBase58();
+  const programDataAddress = '7kYZxnujXJ9sKGhG9CbDwThJECb693WvvqVFHGmNSsrr';
+  const loader = 'BPFLoaderUpgradeab1e11111111111111111111111';
+  const programBytes = Buffer.alloc(36); programBytes[0] = 2;
+  new PublicKey(programDataAddress).toBuffer().copy(programBytes, 4);
+  const programData = Buffer.alloc(45); programData[0] = 3; programData[12] = 1;
+  new PublicKey('DdHrtAxE5SwcVQUgoKRzoWatZ5yw9UdtBQnRwBizPK2D').toBuffer().copy(programData, 13);
+  const mintBytes = Buffer.alloc(82); mintBytes[0] = 1; mintBytes[44] = 6; mintBytes[45] = 1;
+  new PublicKey('4om6LcFXaZ2Wtbn3P2ZvvyqssXFQs1xjNmE2Fnj7mRHa').toBuffer().copy(mintBytes, 4);
+  const configBytes = Buffer.alloc(155);
+  new PublicKey(DEVNET_MANIFEST.genesis_hash).toBuffer().copy(configBytes, 41);
+  const clock = Buffer.alloc(40); clock.writeBigInt64LE(1_800_000_000n, 32);
+  const token = Buffer.alloc(165); mintKey.toBuffer().copy(token, 0);
+  new PublicKey(changes.owner ?? f.row.creator).toBuffer().copy(token, 32);
+  token.writeBigUInt64LE(changes.balance ?? 1_100_000n, 64); token[108] = 1;
+  const encoded = (bytes: Buffer, owner: string, executable = false) => ({
+    context: { slot: 101 }, value: { owner, executable,
+      data: [bytes.toString('base64'), 'base64'] },
+  });
+  const rpc: Rpc = async (method, params) => {
+    calls.push(method);
+    if (method === 'getAccountInfo') {
+      switch (params[0]) {
+        case DEVNET_MANIFEST.program_id: return encoded(programBytes, loader, true);
+        case programDataAddress: return encoded(programData, loader);
+        case DEVNET_MANIFEST.token_mint: return encoded(mintBytes, tokenKey.toBase58());
+        case config.toBase58(): return encoded(configBytes, program.toBase58());
+        case 'SysvarC1ock11111111111111111111111111111111':
+          return encoded(clock, 'Sysvar1111111111111111111111111111111');
+        case source: return encoded(token, tokenKey.toBase58());
+        case escrow.toBase58(): return { context: { slot: 101 },
+          value: changes.escrowExists ? encoded(token, tokenKey.toBase58()).value : null };
+      }
+    }
+    if (method === 'getLatestBlockhash') return { context: { slot: 102 },
+      value: { blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 200 } };
+    if (method === 'getBlockHeight') return 100;
+    if (method === 'isBlockhashValid') return { context: { slot: 102 }, value: true };
+    if (method === 'getFeeForMessage') return { context: { slot: 102 }, value: changes.fee ?? 5_000 };
+    if (method === 'getMinimumBalanceForRentExemption') return 754_475;
+    if (method === 'simulateTransaction') return { context: { slot: 103 },
+      value: { err: changes.simulationError ?? null, unitsConsumed: 40_000 } };
+    return f.rpc(method, params);
+  };
+  return { f, rpc, calls, source };
+}
+
+test('main marketplace FUND uses finalized Draft and authentic SPL source before exact simulation', async () => {
+  const { f, rpc, calls, source } = fundFixture();
+  const idl = readFileSync(new URL('../../public/idl/devnet-idl.json', import.meta.url), 'utf8');
+  const result = await prepareFundOperation(f.row.work_order_account, f.row.creator,
+    rpc, async () => idl);
+  assert.equal(result.plan.review.phase, 'FUND');
+  assert.equal(result.creatorTokenAccount, source);
+  assert.equal(result.amountBaseUnits, '1000001');
+  assert.equal(result.simulation.rentLamports, 754_475);
+  assert.ok(calls.includes('simulateTransaction'));
+  assert.ok(!calls.includes('sendTransaction'));
+});
+
+test('main marketplace FUND rejects wrong owner, insufficient tokens and existing escrow', async () => {
+  const idl = readFileSync(new URL('../../public/idl/devnet-idl.json', import.meta.url), 'utf8');
+  for (const changes of [{ owner: verifier.toBase58() }, { balance: 999_999n },
+    { escrowExists: true }]) {
+    const { f, rpc, calls } = fundFixture(changes);
+    await assert.rejects(prepareFundOperation(f.row.work_order_account,
+      f.row.creator, rpc, async () => idl));
+    assert.ok(!calls.includes('simulateTransaction'));
+  }
 });

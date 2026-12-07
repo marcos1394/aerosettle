@@ -4,6 +4,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from '@solana/web3.js';
+import { Buffer } from 'buffer';
 
 export const PROGRAM_ID = new PublicKey(
   'CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy'
@@ -234,10 +235,9 @@ function encodeValue(
   }
 
   if (type === 'pubkey' || type === 'publicKey') {
-    if (!(value instanceof PublicKey)) {
-      throw new Error('Expected PublicKey');
-    }
-    return value.toBuffer();
+    const key = canonicalPublicKey(value);
+    if (!key) throw new Error('Expected PublicKey');
+    return key.toBuffer();
   }
 
   if (!type || typeof type !== 'object') {
@@ -686,14 +686,29 @@ const WORKORDER_PHASES: Record<WorkOrderPhase, {
       ['token_program', false, false]] },
 };
 
+function canonicalPublicKey(value: unknown): PublicKey | null {
+  // File-linked SDK consumers can have a second copy of web3.js. Validate bytes
+  // and the canonical address instead of relying on a cross-package instanceof.
+  if (!value || typeof value !== 'object' ||
+      typeof (value as PublicKey).toBytes !== 'function' ||
+      typeof (value as PublicKey).toBase58 !== 'function') return null;
+  try {
+    const bytes = (value as PublicKey).toBytes();
+    if (!(bytes instanceof Uint8Array) || bytes.length !== 32) return null;
+    const key = new PublicKey(bytes);
+    return key.toBase58() === (value as PublicKey).toBase58() ? key : null;
+  } catch { return null; }
+}
+
 function requirePublicKey(value: PublicKey | undefined, label: string): PublicKey {
-  if (!(value instanceof PublicKey) || value.equals(SystemProgram.programId))
+  const key = canonicalPublicKey(value);
+  if (!key || key.equals(SystemProgram.programId))
     throw new Error(`Missing or invalid ${label}`);
-  return value;
+  return key;
 }
 
 function matchingKey(a: PublicKey | undefined, b: PublicKey): boolean {
-  return a instanceof PublicKey && a.equals(b);
+  return canonicalPublicKey(a)?.equals(b) ?? false;
 }
 
 /** Builds one reviewed, unsigned instruction. Account observations and simulation are separate gates. */
@@ -905,7 +920,7 @@ export async function verifyWalletSignedWorkOrder(
   signedTransaction: Uint8Array, walletAccount: PublicKey
 ): Promise<void> {
   if (!(signedTransaction instanceof Uint8Array) ||
-    !(walletAccount instanceof PublicKey) ||
+    !canonicalPublicKey(walletAccount) ||
     simulation.stage !== 'SIMULATED' ||
     simulation.messageSha256 !== plan.messageSha256 ||
     simulation.approvalSha256 !== plan.approvalSha256 ||

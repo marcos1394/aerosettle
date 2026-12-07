@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useCopy } from '../i18n.tsx';
 import { Icon, PageHeader } from '../ui.tsx';
 import { useDevnetData } from '../DevnetDataProvider.tsx';
@@ -9,8 +9,10 @@ import { Address, CapabilityChips, CatalogNotice, EmptyResults, ProofBadge, Sour
 const PAGE_SIZE = 6;
 export default function Missions() {
   const c = useCopy();
+  const navigate = useNavigate();
   const { catalog } = useDevnetData();
   const [search, setSearch] = useState('');
+  const [directAddress, setDirectAddress] = useState('');
   const [status, setStatus] = useState('');
   const [capability, setCapability] = useState('');
   const [sort, setSort] = useState('address');
@@ -24,11 +26,22 @@ export default function Missions() {
   return <div className="devnet-workspace-page">
     <PageHeader eyebrow={c('MARKET / WORKORDERS', 'MERCADO / ÓRDENES')}
       title={c('Mission marketplace', 'Mercado de misiones')}
-      description={c('On-chain WorkOrders indexed from Devnet. Creation, funding, claiming and settlement remain disabled.',
-        'WorkOrders on-chain indexadas desde Devnet. Crear, financiar, reclamar y liquidar permanecen deshabilitados.')} />
+      description={c('Browse indexed WorkOrders or inspect a finalized Devnet account directly. Transaction signing and submission remain disabled.',
+        'Explora órdenes indexadas o consulta directamente una cuenta finalizada de Devnet. La firma y el envío de transacciones siguen deshabilitados.')} />
     <CatalogNotice />
     <SourceLegend />
-    <p><Link className="button" to="/app/missions/prepare">{c('Review mission creation', 'Revisar creación de misión')}</Link></p>
+    <p><Link className="button" to="/app/missions/prepare">{c('Build and simulate creation', 'Construir y simular creación')}</Link></p>
+    <form className="con56-direct-lookup" onSubmit={(event) => {
+      event.preventDefault();
+      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(directAddress.trim()))
+        navigate(`/app/missions/${directAddress.trim()}`);
+    }}>
+      <label>{c('Open WorkOrder by Devnet account', 'Abrir orden por cuenta de Devnet')}
+        <input value={directAddress} onChange={(event) => setDirectAddress(event.target.value)}
+          placeholder={c('WorkOrder public key', 'Clave pública de WorkOrder')} /></label>
+      <button type="submit" disabled={!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(directAddress.trim())}>
+        {c('Inspect finalized account', 'Consultar cuenta finalizada')}</button>
+    </form>
     {catalog && <>
       <div className="missions-toolbar">
         <label>{c('Search verified fields', 'Buscar campos verificados')}<input value={search}

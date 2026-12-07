@@ -1,0 +1,15 @@
+{
+  "approval_id": "c8ca1b896533bc547c6f06e9a9671b14811586a1f4d5db0a64d8c9b5800eada5",
+  "signature": "5GyWB81T5dzmLdEjTJznmfa8Bd9GmwrYpxL32TM3K3LDGrHviVuwhCbhhGWu6ojkFaJypRwQnGqsuf8x69VU6xpu",
+  "slot": 529254100,
+  "message_sha256": "9c0bc65def059103ceb72f0580ca2420f1c87fe276c12b57ff20dd65f42c93db",
+  "fee_lamports": 10000,
+  "payer_debit_lamports": 101518950,
+  "phantom_funding_lamports": 50000000,
+  "solflare_funding_lamports": 50000000,
+  "minted_test_token_base_units": "1100000",
+  "phantom_ata": "GA2uf2Evqdtkbq9eAEyZPmFgbVfzTNX7xRxCLDXbSTYa",
+  "solflare_ata": "FdQnRDrEKy9Svvzkq31ai7vifFrtYQ8RuTqZ5sgpkiBV",
+  "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "status": "FINALIZED_RPC_AND_SPL_STATE_VERIFIED"
+}

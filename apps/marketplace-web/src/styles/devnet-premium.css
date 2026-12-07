@@ -92,6 +92,14 @@
 .con56-review-grid > div { min-width: 0; border-top: 1px solid var(--border); padding-top: 8px; }
 .con56-review-grid dt { color: var(--muted); font-size: 11px; }
 .con56-review-grid dd { margin: 4px 0 0; overflow-wrap: anywhere; font: 12px var(--mono); }
+.con56-create-form { display: grid; gap: 14px; }
+.con56-create-form label { display: grid; gap: 6px; color: var(--muted); }
+.con56-create-form input, .con56-create-form textarea { width: 100%; max-width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: #ffffff08; color: var(--text); font: 14px var(--mono); }
+.con56-create-form textarea { min-height: 110px; resize: vertical; }
+.con56-create-form button { justify-self: start; }
+.con56-direct-lookup { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0 24px; }
+.con56-direct-lookup label { display: grid; flex: 1 1 290px; gap: 6px; color: var(--muted); }
+.con56-direct-lookup input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: #ffffff08; color: var(--text); font: 14px var(--mono); }
 .devnet-status-page .devnet-card { margin-top: 20px; }
 .devnet-status-facts { display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 10px; font-size: 12px; border-top: 1px solid var(--border); padding-top: 20px; }
 .devnet-status-facts dt { color: var(--muted); }

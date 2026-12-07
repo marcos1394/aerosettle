@@ -22,6 +22,10 @@ export type LiveWorkOrder = {
   beneficiary: string | null; paymentModel: 'Fixed' | 'Proportional';
   completionBps: number | null; expectedPayoutBaseUnits: string | null;
   expectedRefundBaseUnits: string | null;
+  evidenceRequirements: string; executionDeadlineUnix: string;
+  verificationDeadlineUnix: string; claimedAtUnix: string | null;
+  executionEndedAtUnix: string | null; executionReceiptHashHex: string | null;
+  evidenceManifestHashHex: string | null; verificationStatus: 'Accepted' | 'Rejected' | null;
 };
 
 function account(value: unknown, label: string): { slot: number; value: RpcAccount | null } {
@@ -140,6 +144,14 @@ export async function fetchLiveWorkOrder(order: VerifiedWorkOrder, rpc: Rpc,
     if (escrowBalance !== null && status === 'Verified')
       expectedRefund += escrowBalance - total;
   }
+  if (bytes[532] !== 0 && bytes[532] !== 1) throw Error('VERIFICATION_OPTION_INVALID');
+  const completionOffset = bytes[532] === 1 ? 534 : 533;
+  const claimedAt = bytes.readBigInt64LE(completionOffset + 18);
+  const executionEndedAt = bytes.readBigInt64LE(492);
+  const submitted = ['Submitted', 'Verified', 'Settled'].includes(status);
+  if ((['Claimed', 'Submitted', 'Verified', 'Settled'].includes(status) && claimedAt <= 0n) ||
+      (submitted && executionEndedAt < claimedAt))
+    throw Error('WORKORDER_TIMELINE_INVALID');
   if (signal?.aborted) throw Error('REQUEST_ABORTED');
   return { provenance: 'LIVE_RPC_READ_ONLY', slot: result.slot, status,
     workOrderPda: order.work_order_account, escrowPda,
@@ -149,5 +161,55 @@ export async function fetchLiveWorkOrder(order: VerifiedWorkOrder, rpc: Rpc,
     beneficiary: beneficiary === ZERO ? null : beneficiary,
     paymentModel: model, completionBps,
     expectedPayoutBaseUnits: expectedPayout?.toString() ?? null,
-    expectedRefundBaseUnits: expectedRefund?.toString() ?? null };
+    expectedRefundBaseUnits: expectedRefund?.toString() ?? null,
+    evidenceRequirements: bytes.readBigUInt64LE(114).toString(),
+    executionDeadlineUnix: bytes.readBigInt64LE(291).toString(),
+    verificationDeadlineUnix: bytes.readBigInt64LE(299).toString(),
+    claimedAtUnix: claimedAt > 0n ? claimedAt.toString() : null,
+    executionEndedAtUnix: submitted ? executionEndedAt.toString() : null,
+    executionReceiptHashHex: submitted ? bytes.subarray(372, 404).toString('hex') : null,
+    evidenceManifestHashHex: submitted ? bytes.subarray(404, 436).toString('hex') : null,
+    verificationStatus: bytes[532] === 1 ? bytes[533] === 0 ? 'Accepted' :
+      bytes[533] === 1 ? 'Rejected' : null : null };
+}
+
+/** Uses a live finalized account as its own index source for newly created orders. */
+export async function fetchDirectWorkOrder(address: string, rpc: Rpc,
+  signal?: AbortSignal): Promise<{ order: VerifiedWorkOrder; live: LiveWorkOrder }> {
+  const key = new PublicKey(address);
+  if (await rpc('getGenesisHash', [], signal) !== DEVNET_MANIFEST.genesis_hash)
+    throw Error('GENESIS_MISMATCH');
+  const first = account(await rpc('getAccountInfo', [key.toBase58(),
+    { encoding: 'base64', commitment: 'finalized' }], signal), 'WORKORDER');
+  if (!first.value || first.value.owner !== PROGRAM.toBase58() ||
+      first.value.executable) throw Error('WORKORDER_OWNER_MISMATCH');
+  const bytes = decode(first.value, 585, 'WORKORDER');
+  const discriminator = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode('account:WorkOrderAccount'))).subarray(0, 8);
+  if (!bytes.subarray(0, 8).equals(discriminator) || bytes[8] !== 1 ||
+      pub(bytes, 9) !== CONFIG.toBase58() ||
+      pub(bytes, 154) !== MINT.toBase58()) throw Error('WORKORDER_IDENTITY_MISMATCH');
+  const creator = pub(bytes, 73);
+  const workOrderId = bytes.subarray(41, 73).toString('hex');
+  const derived = PublicKey.findProgramAddressSync([
+    Buffer.from('work_order'), CONFIG.toBuffer(),
+    new PublicKey(creator).toBuffer(), Buffer.from(workOrderId, 'hex'),
+  ], PROGRAM)[0];
+  const status = STATUS[bytes[307]!];
+  const capabilities = bytes.readBigUInt64LE(106);
+  const deadline = bytes.readBigInt64LE(291);
+  if (!derived.equals(key) || !status || capabilities > 65_535n ||
+      deadline <= 0n || deadline > BigInt(Number.MAX_SAFE_INTEGER))
+    throw Error('WORKORDER_PDA_OR_TERMS_INVALID');
+  const order: VerifiedWorkOrder = {
+    work_order_account: address, work_order_id: workOrderId, creator,
+    protocol_config: CONFIG.toBase58(), token_mint: MINT.toBase58(),
+    token_program: TOKEN.toBase58(),
+    required_capabilities: Number(capabilities),
+    execution_deadline: Number(deadline), is_open: status === 'Open',
+    status, provenance: 'ONCHAIN_VERIFIED',
+  };
+  const live = await fetchLiveWorkOrder(order, rpc, signal);
+  if (live.slot < first.slot) throw Error('WORKORDER_STATE_MOVED_BACKWARD');
+  return { order, live };
 }

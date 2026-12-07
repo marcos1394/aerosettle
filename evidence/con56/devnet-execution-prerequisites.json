@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "status": "HISTORICAL_PRE_SETUP_OBSERVATION",
+  "network": "solana:devnet",
+  "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "rpc_url": "https://api.devnet.solana.com",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "idl_sha256": "a6e436aa1c6468b4f518b742e40a2664e38dcdf7bc1419e53e1624444888e15d",
+  "test_mint": "HpfaV9oRuTN1b3ktDKvJoWqUWFZ1o9VFmhejxxqQ1vyh",
+  "test_mint_decimals": 6,
+  "spl_token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "human_test_roles": {
+    "creator_and_verifier": "Cb6bzg8x8CeJUQmMQ42UvqGuvcXG4iLxvcqApfh51scv",
+    "agent_signer": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS"
+  },
+  "finalized_account_observation": {
+    "creator_lamports": 0,
+    "agent_signer_lamports": 0,
+    "creator_test_mint_accounts": 0,
+    "agent_signer_test_mint_accounts": 0
+  },
+  "required_preparation": [
+    "Prove real per-operation Wallet Standard signing behavior for both extensions without broadcast",
+    "Prepare a separately approved exact Devnet test-wallet funding and SPL test-token setup manifest",
+    "Register a test agent whose signing authority is the approved Solflare public account",
+    "Build, refresh, simulate and individually approve each six-phase WorkOrder transaction"
+  ],
+  "fresh_blockhash": null,
+  "exact_transaction_hashes": null,
+  "maximum_debits": null,
+  "setup_transactions_authorized": true,
+  "setup_finalized_signature": "5GyWB81T5dzmLdEjTJznmfa8Bd9GmwrYpxL32TM3K3LDGrHviVuwhCbhhGWu6ojkFaJypRwQnGqsuf8x69VU6xpu",
+  "setup_finalized_slot": 529254100,
+  "current_setup_evidence": "evidence/con56/test-wallet-setup-finalized.json",
+  "workorder_transactions_authorized": false,
+  "transactions_submitted_at_observation": 0,
+  "workorder_transactions_submitted_after_setup": 0
+}

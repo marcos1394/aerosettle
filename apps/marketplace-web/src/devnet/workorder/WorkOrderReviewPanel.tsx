@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEVNET_MANIFEST } from '../../config/devnet-manifest.ts';
 import { createRpc } from '../../config/verify.ts';
 import { useCopy } from '../i18n.tsx';
@@ -7,6 +7,7 @@ import type { VerifiedWorkOrder } from '../catalog.ts';
 import { useWalletIdentity } from '../wallet/WalletIdentity.tsx';
 import { reviewWorkOrderPhase, WORKORDER_PHASES, type WorkOrderPhase } from './lifecycle.ts';
 import { fetchLiveWorkOrder, type LiveWorkOrder } from './liveOrder.ts';
+import { prepareFundOperation, type PreparedFundOperation } from './fundOperation.ts';
 
 const RPC = createRpc(DEVNET_MANIFEST.rpc_endpoint);
 function displayAmount(value: string, decimals: number): string {
@@ -23,26 +24,52 @@ const labels: Record<WorkOrderPhase, [string, string]> = {
   VERIFY: ['Verify', 'Verificar'], SETTLE: ['Settle', 'Liquidar'],
 };
 
-export function WorkOrderReviewPanel({ order, createOnly = false }:
-  { order?: VerifiedWorkOrder; createOnly?: boolean }) {
+export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLive }:
+  { order?: VerifiedWorkOrder; createOnly?: boolean; preverifiedLive?: LiveWorkOrder }) {
   const c = useCopy();
   const { snapshot } = useWalletIdentity();
   const { catalog, verification } = useDevnetData();
   const [phase, setPhase] = useState<WorkOrderPhase>(createOnly ? 'CREATE' : 'FUND');
   const [live, setLive] = useState<LiveWorkOrder>();
   const [liveError, setLiveError] = useState('');
+  const [preparedFund, setPreparedFund] = useState<PreparedFundOperation>();
+  const [fundError, setFundError] = useState('');
+  const [fundBusy, setFundBusy] = useState(false);
+  const fundEpoch = useRef(0);
+  const fundLock = useRef(false);
   useEffect(() => {
     setLive(undefined); setLiveError('');
-    if (!order || !catalog || verification.status !== 'VERIFIED') return;
+    if (!order || preverifiedLive || !catalog || verification.status !== 'VERIFIED') return;
     const controller = new AbortController();
     void fetchLiveWorkOrder(order, RPC, controller.signal)
       .then((value) => { if (!controller.signal.aborted) setLive(value); })
       .catch((cause) => { if (!controller.signal.aborted)
         setLiveError(cause instanceof Error ? cause.message : 'LIVE_RPC_UNAVAILABLE'); });
     return () => controller.abort();
-  }, [order, catalog, verification.status]);
-  const currentLive = verification.status === 'VERIFIED' && catalog && live && order &&
-    live.workOrderPda === order.work_order_account && live.status === order.status ? live : undefined;
+  }, [order, preverifiedLive, catalog, verification.status]);
+  const observed = preverifiedLive ?? live;
+  const currentLive = observed && order &&
+    observed.workOrderPda === order.work_order_account && observed.status === order.status ? observed : undefined;
+  useEffect(() => {
+    fundEpoch.current++;
+    setPreparedFund(undefined); setFundError('');
+  }, [phase, order?.work_order_account, order?.status, snapshot.address,
+    snapshot.walletId, snapshot.networkStatus]);
+  async function simulateFund() {
+    if (fundLock.current || phase !== 'FUND' || !order || !currentLive ||
+        order.status !== 'Draft' || snapshot.status !== 'CONNECTED' ||
+        snapshot.address !== order.creator || snapshot.networkStatus === 'WRONG_NETWORK') return;
+    fundLock.current = true;
+    const epoch = ++fundEpoch.current;
+    setFundBusy(true); setPreparedFund(undefined); setFundError('');
+    try {
+      const result = await prepareFundOperation(order.work_order_account, snapshot.address);
+      if (epoch === fundEpoch.current) setPreparedFund(result);
+    } catch (cause) {
+      if (epoch === fundEpoch.current)
+        setFundError(cause instanceof Error ? cause.message : 'FUND_SIMULATION_UNAVAILABLE');
+    } finally { fundLock.current = false; setFundBusy(false); }
+  }
   const review = reviewWorkOrderPhase({ phase, order, catalog, live: currentLive, wallet: snapshot,
     rpcIdentityVerified: verification.status === 'VERIFIED' });
   const rows: [string, string | null][] = [
@@ -84,6 +111,36 @@ export function WorkOrderReviewPanel({ order, createOnly = false }:
       <dt>{label}</dt><dd>{value ?? 'INSUFFICIENT_DATA'}</dd>
     </div>)}</dl>
     <p><strong>{c('Blocking checks', 'Comprobaciones bloqueantes')}:</strong> {review.blockers.join(' · ')}</p>
+    {phase === 'FUND' && order && <div className="con56-simulation">
+      <button type="button" onClick={() => void simulateFund()}
+        disabled={fundBusy || !currentLive || order.status !== 'Draft' ||
+          snapshot.status !== 'CONNECTED' || snapshot.address !== order.creator ||
+          snapshot.networkStatus === 'WRONG_NETWORK'}>
+        {fundBusy ? c('Verifying and simulating FUND…', 'Verificando y simulando FUND…') :
+          c('Build and simulate FUND on Devnet', 'Construir y simular FUND en Devnet')}</button>
+      {fundError && <p role="alert">{c('FUND blocked', 'FUND bloqueado')}: <code>{fundError}</code></p>}
+      {preparedFund && <>
+        <p role="status">SIMULATED · {c('no signature or submission', 'sin firma ni envío')}</p>
+        <dl className="con56-review-grid">{Object.entries({
+          workOrderPda: preparedFund.plan.review.workOrder,
+          escrowPda: preparedFund.plan.review.escrow,
+          creatorTokenAccount: preparedFund.creatorTokenAccount,
+          amountBaseUnits: preparedFund.amountBaseUnits,
+          sourceBalanceBaseUnits: preparedFund.sourceBalanceBaseUnits,
+          feeLamports: preparedFund.simulation.feeLamports,
+          rentLamports: preparedFund.simulation.rentLamports,
+          blockhash: preparedFund.plan.review.blockhash,
+          lastValidBlockHeight: preparedFund.simulation.lastValidBlockHeight,
+          simulationSlot: preparedFund.simulation.simulationSlot,
+          messageSha256: preparedFund.plan.messageSha256,
+          approvalSha256: preparedFund.plan.approvalSha256,
+        }).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <h4>{c('Exact instruction accounts', 'Cuentas exactas de la instrucción')}</h4>
+        <dl className="con56-review-grid">{preparedFund.plan.review.accounts.map((account, index) =>
+          <div key={`${account.pubkey}:${index}`}><dt>{index + 1} · {account.isSigner ? 'SIGNER' : 'NON_SIGNER'} · {account.isWritable ? 'WRITABLE' : 'READ'}</dt>
+            <dd>{account.pubkey}</dd></div>)}</dl>
+      </>}
+    </div>}
     <p className="con56-no-sign">{c('Signing and submission are disabled. A finalized transaction and economic reconciliation require separate live RPC evidence.',
       'La firma y el envío están deshabilitados. Una transacción finalizada y la conciliación económica requieren evidencia RPC en vivo por separado.')}</p>
     {currentLive?.expectedPayoutBaseUnits && <p>{c('Payout and refund above follow on-chain policy terms; they are not observed settlement transfers.',

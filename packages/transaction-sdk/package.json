@@ -19,7 +19,8 @@
     "smoke": "node examples/localnet-preview.mjs"
   },
   "dependencies": {
-    "@solana/web3.js": "1.99.0"
+    "@solana/web3.js": "1.99.0",
+    "buffer": "6.0.3"
   },
   "devDependencies": {
     "@types/node": "22.15.30",
