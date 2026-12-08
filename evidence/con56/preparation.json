@@ -3,8 +3,15 @@
   "issue": "CON-56",
   "baseline_commit": "83fa0cbb2e088b322ac7c417f0d835042dc2ce08",
   "network": "solana:devnet",
-  "evidence_class": "MAIN_MARKETPLACE_UNSIGNED_PREPARATION",
-  "phases_reviewable": ["CREATE", "FUND", "CLAIM", "SUBMIT", "VERIFY", "SETTLE"],
+  "evidence_class": "MAIN_MARKETPLACE_SIX_PHASE_UNSIGNED_PREPARATION",
+  "phases_reviewable": [
+    "CREATE",
+    "FUND",
+    "CLAIM",
+    "SUBMIT",
+    "VERIFY",
+    "SETTLE"
+  ],
   "active_wallet_network_verified": false,
   "operation_bound_wallet_policy": "OWNER_ACCEPTED_CONDITIONALLY_AFTER_REAL_PHANTOM_AND_SOLFLARE_TESTS",
   "real_phantom_solflare_transaction_tests": "PENDING_REAL_WALLET_E2E",
@@ -13,7 +20,14 @@
   "transaction_builders_in_public_bundle": true,
   "approved_six_phase_builders_in_sdk": true,
   "browser_simulation_complete": false,
-  "browser_unsigned_phase_adapters": ["CREATE", "FUND"],
+  "browser_unsigned_phase_adapters": [
+    "CREATE",
+    "FUND",
+    "CLAIM",
+    "SUBMIT",
+    "VERIFY",
+    "SETTLE"
+  ],
   "direct_finalized_workorder_lookup": true,
   "separate_wallet_probe_removed": true,
   "devnet_test_wallet_setup": "FINALIZED_RPC_AND_SPL_STATE_VERIFIED",
@@ -33,7 +47,7 @@
   "devnet_e2e_complete": false,
   "live_rpc_reconciliation_complete": false,
   "local_validation": {
-    "web_tests_passed": 108,
+    "web_tests_passed": 120,
     "new_lifecycle_cases_passed": 7,
     "new_live_rpc_cases_passed": 5,
     "transaction_sdk_tests_passed": 16,
@@ -44,12 +58,15 @@
     "localnet_build_gate": "PASS",
     "git_diff_check": "PASS",
     "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE",
-    "live_devnet_account_read": "PASS_FINALIZED_READ_ONLY_SLOT_528111831"
+    "live_devnet_account_read": "PASS_FINALIZED_READ_ONLY_SLOT_528111831",
+    "main_marketplace_six_phase_unsigned": "PASS",
+    "historical_con36_asset_reverification": "PASS_REAL_FINALIZED_RPC_WITH_LATER_MINT_SUPPLY"
   },
   "github_ci": {
-    "audited_commit": "69c63dd153486e1ff0332f2a9eec129528020e46",
-    "result": "PASS_7_OF_7_WORKFLOWS",
-    "new_commit_result": "FOLLOW_PR_60_CHECKS_AFTER_PUSH"
+    "audited_commit": "4c1c2844db91c0e45bc9cf8338623a566d72ed83",
+    "result": "SIX_SUCCESS_TWO_FAILURES_ONE_EXPECTED_SKIP_CON36_HISTORICAL_SUPPLY_CON46_PUBLIC_ADDRESS_FALSE_POSITIVES",
+    "new_commit_result": "PENDING_PUSH_AND_CI"
   },
-  "status": "PREPARED_BLOCKED_ON_BROWSER_WALLET_NETWORK_AND_HUMAN_SIGNED_DEVNET_E2E"
+  "status": "UNSIGNED_SIX_PHASE_PREPARATION_COMPLETE_SIGN_SEND_RECONCILE_AND_AGENT_REGISTRATION_PENDING",
+  "main_marketplace_unsigned_adapter_tests": "PASS_INJECTED_RPC_ALL_SIX_PHASES_REAL_DEVNET_CREATE_FUND_ONLY"
 }

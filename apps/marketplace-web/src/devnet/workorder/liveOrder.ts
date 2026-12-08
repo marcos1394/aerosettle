@@ -26,6 +26,7 @@ export type LiveWorkOrder = {
   verificationDeadlineUnix: string; claimedAtUnix: string | null;
   executionEndedAtUnix: string | null; executionReceiptHashHex: string | null;
   evidenceManifestHashHex: string | null; verificationStatus: 'Accepted' | 'Rejected' | null;
+  verificationAttestationHashHex: string | null;
 };
 
 function account(value: unknown, label: string): { slot: number; value: RpcAccount | null } {
@@ -137,7 +138,8 @@ export async function fetchLiveWorkOrder(order: VerifiedWorkOrder, rpc: Rpc,
   let expectedPayout: bigint | null = null;
   let expectedRefund: bigint | null = null;
   if (status === 'Verified' || status === 'Settled') {
-    if (bytes[532] !== 1) throw Error('VERIFICATION_MISSING');
+    if (bytes[532] !== 1 || bytes.subarray(500, 532).equals(Buffer.alloc(32)))
+      throw Error('VERIFICATION_MISSING');
     completionBps = bytes.readUInt16LE(534);
     expectedPayout = payout(total, model, bytes[533]!, completionBps);
     expectedRefund = total - expectedPayout;
@@ -169,6 +171,8 @@ export async function fetchLiveWorkOrder(order: VerifiedWorkOrder, rpc: Rpc,
     executionEndedAtUnix: submitted ? executionEndedAt.toString() : null,
     executionReceiptHashHex: submitted ? bytes.subarray(372, 404).toString('hex') : null,
     evidenceManifestHashHex: submitted ? bytes.subarray(404, 436).toString('hex') : null,
+    verificationAttestationHashHex: bytes[532] === 1 ?
+      bytes.subarray(500, 532).toString('hex') : null,
     verificationStatus: bytes[532] === 1 ? bytes[533] === 0 ? 'Accepted' :
       bytes[533] === 1 ? 'Rejected' : null : null };
 }

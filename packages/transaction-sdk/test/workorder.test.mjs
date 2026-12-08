@@ -76,7 +76,7 @@ test('all six approved Devnet builders reproduce independent CON-36 instruction 
     assert.equal(plan.instructionDataHex, fixture.instruction_data_hex, phase);
     assert.deepEqual(plan.review.accounts, fixture.instruction_accounts.map(account => ({
       pubkey: account.pubkey, isSigner: account.is_signer,
-      isWritable: account.is_writable })), phase);
+      isWritable: account.is_writable || account.pubkey === input.feePayer.toBase58() })), phase);
     assert.equal(plan.review.workOrder, scenario(name).work_order_pda);
     assert.equal(plan.review.escrow, scenario(name).escrow_vault);
     assert.equal(plan.transaction.instructions.length, 1);

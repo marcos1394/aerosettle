@@ -812,6 +812,12 @@ export async function buildApprovedWorkOrderInstruction(
     recentBlockhash: input.recentBlockhash }).add(new TransactionInstruction({
       programId: PROGRAM_ID, keys: accounts, data,
     }));
+  // The compiled Solana message upgrades its fee payer to writable even when
+  // Anchor declares that instruction account as read-only. Display and bind
+  // the effective message metas; IDL metas were validated above.
+  const compiled = Transaction.from(transaction.serialize({
+    requireAllSignatures: false, verifySignatures: false,
+  }));
   const messageSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
     transaction.serializeMessage())).toString('hex');
   const review = { network: input.network, genesisHash: input.genesisHash,
@@ -821,7 +827,7 @@ export async function buildApprovedWorkOrderInstruction(
       tokenProgram: SPL_TOKEN_PROGRAM_ID.toBase58(),
       feePayer: payer.toBase58(), blockhash: input.recentBlockhash,
       lastValidBlockHeight: input.lastValidBlockHeight,
-      accounts: accounts.map(({ pubkey, isSigner, isWritable }) => ({
+      accounts: compiled.instructions[0]!.keys.map(({ pubkey, isSigner, isWritable }) => ({
         pubkey: pubkey.toBase58(), isSigner, isWritable,
       })) };
   const approvalSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
