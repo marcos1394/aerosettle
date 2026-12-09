@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Localnet-only unsigned transaction builder for AeroSettle",
+  "description": "Approved Localnet and Devnet WorkOrder instruction builders with read-only simulation gates",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -19,7 +19,8 @@
     "smoke": "node examples/localnet-preview.mjs"
   },
   "dependencies": {
-    "@solana/web3.js": "1.99.0"
+    "@solana/web3.js": "1.99.0",
+    "buffer": "6.0.3"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

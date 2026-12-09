@@ -100,6 +100,23 @@ export class WalletIdentitySession {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
   };
+  /** A short-lived reference for an explicit local operation; never a persistent authorization. */
+  connectedWalletAccount(): { wallet: Wallet; account: WalletAccount;
+    address: string; generation: number } | null {
+    const state = this.snapshotValue;
+    if (this.disposed || state.status !== 'CONNECTED' || !state.walletId ||
+        !state.address || state.networkStatus === 'WRONG_NETWORK') return null;
+    const wallet = this.known.get(state.walletId);
+    if (!wallet || !inspectWallet(wallet).supported) return null;
+    const account = wallet.accounts.find((item) => item.address === state.address);
+    if (!account || !validateAccount(account, wallet)) return null;
+    return { wallet, account, address: state.address, generation: this.generation };
+  }
+  sameConnectedWallet(wallet: Wallet, address: string, generation: number): boolean {
+    const current = this.connectedWalletAccount();
+    return !!current && current.wallet === wallet &&
+      current.address === address && current.generation === generation;
+  }
   private set(changes: Partial<IdentitySnapshot>) {
     this.snapshotValue = { ...this.snapshotValue, ...changes };
     this.listeners.forEach((listener) => listener());

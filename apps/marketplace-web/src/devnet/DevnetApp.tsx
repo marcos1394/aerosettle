@@ -13,6 +13,7 @@ const Agents = lazy(() => import('./pages/Agents.tsx'));
 const AgentDetail = lazy(() => import('./pages/AgentDetail.tsx'));
 const Missions = lazy(() => import('./pages/Missions.tsx'));
 const MissionDetail = lazy(() => import('./pages/MissionDetail.tsx'));
+const MissionPrepare = lazy(() => import('./pages/MissionPrepare.tsx'));
 
 const links = [
   { to: '/app', en: 'Overview', es: 'Resumen', icon: 'grid' },
@@ -167,6 +168,7 @@ function RouteTree() {
     <Route path="/app/agents" element={<Shell><Agents /></Shell>} />
     <Route path="/app/agents/:pubkey" element={<Shell><AgentDetail /></Shell>} />
     <Route path="/app/missions" element={<Shell><Missions /></Shell>} />
+    <Route path="/app/missions/prepare" element={<Shell><MissionPrepare /></Shell>} />
     <Route path="/app/missions/:pubkey" element={<Shell><MissionDetail /></Shell>} />
     <Route path="*" element={<Shell><div className="empty-state"><h1>{c('Page not found', 'Página no encontrada')}</h1><Link to="/">{c('Return home', 'Volver al inicio')}</Link></div></Shell>} />
   </Routes></Suspense>;

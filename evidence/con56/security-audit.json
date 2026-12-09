@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "audit_date_local": "2026-12-04",
+  "fixed_with_compatible_versions": {
+    "react-router": "7.18.7",
+    "cross-spawn": "7.1.2",
+    "terser": "5.51.4",
+    "ws_7": "7.5.14",
+    "ws_8": "8.23.1"
+  },
+  "withdrawn_advisory_exception_removed": "GHSA-fc5q-39xc-vjpf",
+  "remaining_approved_exceptions_review_date": "2026-12-31",
+  "remaining_approved_exception_packages": ["bigint-buffer", "stream-json", "uuid"],
+  "remaining_risk": "bigint-buffer high in test bootstrap; stream-json and uuid moderate through Solana web3.js 1.x. No compatible nonbreaking upgrade was identified by npm audit fix.",
+  "approval_source": "Owner approved exact renewal in CON-56 conversation on 2026-12-04",
+  "dependency_audit_result": "VERIFIED_WITH_EXCEPTIONS",
+  "web_tests": 108,
+  "transaction_sdk_tests": 16,
+  "security_unit_tests": 7,
+  "devnet_bundle_signing": false
+}
