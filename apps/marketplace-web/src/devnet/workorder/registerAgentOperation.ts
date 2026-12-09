@@ -74,7 +74,7 @@ readIdl: () => Promise<string> = async () => {
   if (!existing || !('value' in existing) || existing.value !== null)
     throw Error('AGENT_ALREADY_REGISTERED_OR_RPC_INCOMPLETE');
   const simulation = await simulateApprovedWorkOrderInstruction(plan, rpc,
-    { maxFeeLamports: 20_000, maxRentLamports: 3_000_000 });
+    { maxFeeLamports: 20_000, maxRentLamports: 1_000_000 });
   const balance = await rpc('getBalance', [owner.toBase58(),
     { commitment: 'finalized' }]) as { value?: unknown };
   if (!Number.isSafeInteger(balance?.value) ||

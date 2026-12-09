@@ -61,7 +61,8 @@ function fixture(changes: { genesis?: string; configOwner?: string; paused?: boo
     if (method === 'isBlockhashValid') return { context: { slot: 51 }, value: true };
     if (method === 'getFeeForMessage') return { context: { slot: 51 }, value: changes.fee ?? 5_000 };
     if (method === 'getBalance') return { context: { slot: 51 }, value: changes.balance ?? 50_000_000 };
-    if (method === 'getMinimumBalanceForRentExemption') return 1_835_975;
+    if (method === 'getMinimumBalanceForRentExemption')
+      return params[0] === 196 ? 834_300 : 1_835_975;
     if (method === 'simulateTransaction') return { context: { slot: 52 },
       value: { err: changes.simulationError ?? null, unitsConsumed: 43_000 } };
     throw Error(`UNEXPECTED_RPC_METHOD:${method}`);
@@ -79,7 +80,7 @@ test('main marketplace prepares a Solflare-owned AgentAccount without registrati
   assert.equal(result.plan.review.phase, 'REGISTER_AGENT');
   assert.equal(result.plan.review.owner, result.owner);
   assert.equal(result.plan.review.signingAuthority, result.owner);
-  assert.equal(result.simulation.rentLamports, 1_835_975);
+  assert.equal(result.simulation.rentLamports, 834_300);
   assert.equal(result.simulation.stage, 'SIMULATED');
   assert.ok(calls.includes('simulateTransaction'));
   assert.ok(!calls.includes('sendTransaction'));

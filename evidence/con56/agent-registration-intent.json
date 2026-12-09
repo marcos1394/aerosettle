@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "network": "solana:devnet",
+  "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "phase": "REGISTER_AGENT",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "idl_sha256": "a6e436aa1c6468b4f518b742e40a2664e38dcdf7bc1419e53e1624444888e15d",
+  "protocol_config": "C8HiYzxKjRcDFHoWSZ84smUsxnMQ7ipxPnQ96GK5qZVn",
+  "owner_and_fee_payer": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
+  "signing_authority": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
+  "agent_id_hex": "c55fec3473013391160487d36ad6dc5e06aec620b3f5bc8f1541b1120da0b984",
+  "agent_account_pda": "593a7fRnBPivgE3dGHK1quma3svgiRvUjCuL18HZ7J7w",
+  "agent_type": "Drone",
+  "capabilities": "33",
+  "metadata": "CON-56 isolated Devnet test agent controlled by the Solflare test wallet",
+  "metadata_sha256": "1710cc67f6cc9dc7635ed878ba0650d48845ff9b601b2deb67316d8d7932ef84",
+  "instruction_data_hex": "879d42c30271af1ec55fec3473013391160487d36ad6dc5e06aec620b3f5bc8f1541b1120da0b984e84943f9be6b4ef68c344d761a08eb8c2d6d0b2137c35baa3de4b4c5bcfa92db0021000000000000001710cc67f6cc9dc7635ed878ba0650d48845ff9b601b2deb67316d8d7932ef84",
+  "instruction_accounts": [
+    {
+      "pubkey": "C8HiYzxKjRcDFHoWSZ84smUsxnMQ7ipxPnQ96GK5qZVn",
+      "isSigner": false,
+      "isWritable": true
+    },
+    {
+      "pubkey": "593a7fRnBPivgE3dGHK1quma3svgiRvUjCuL18HZ7J7w",
+      "isSigner": false,
+      "isWritable": true
+    },
+    {
+      "pubkey": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
+      "isSigner": true,
+      "isWritable": true
+    },
+    {
+      "pubkey": "11111111111111111111111111111111",
+      "isSigner": false,
+      "isWritable": false
+    }
+  ],
+  "max_fee_lamports": 20000,
+  "max_rent_lamports": 1000000,
+  "max_owner_debit_lamports": 1020000,
+  "spl_token_debit_base_units": "0",
+  "broadcast": "REQUIRES_SEPARATE_EXPLICIT_APPROVAL",
+  "blockhash_policy": "FRESH_BLOCKHASH_AND_EXACT_MESSAGE_SHA256_REVIEW_REQUIRED_AT_SIGNATURE_TIME",
+  "recovery": "CHECK_FINALIZED_SIGNATURE_AND_ACCOUNT_BEFORE_ANY_RETRY; NEVER_AUTO_RESEND",
+  "builder_commit": "7cf876efc5b16ed2138895c8e9f3f9f8510f3bcb",
+  "intent_id": "2e4925d42be2e487b31422955cd7b12df5d115b68bf1d803a00a4cb2e98845fc"
+}
