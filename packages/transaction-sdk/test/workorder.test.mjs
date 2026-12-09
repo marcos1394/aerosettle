@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { Keypair, PublicKey, Transaction } from '@solana/web3.js';
-import { buildApprovedWorkOrderInstruction, DEVNET_GENESIS, DEVNET_TEST_MINT,
+import { buildApprovedAgentRegistration, buildApprovedWorkOrderInstruction,
+  DEVNET_GENESIS, DEVNET_TEST_MINT,
   PROGRAM_ID, simulateApprovedWorkOrderInstruction,
   verifyWalletSignedWorkOrder } from '../dist/index.js';
 
@@ -83,6 +84,41 @@ test('all six approved Devnet builders reproduce independent CON-36 instruction 
     assert.equal(plan.transaction.instructions[0].programId.toBase58(), PROGRAM_ID.toBase58());
     assert.match(plan.messageSha256, /^[0-9a-f]{64}$/);
   }
+});
+
+test('Devnet agent registration reproduces independent CON-36 Anchor instruction', async () => {
+  const s = scenario('E2E-01-full');
+  const fixture = read('evidence/con36/matrix/plans/E2E-01-full-register.json');
+  const data = Buffer.from(fixture.instruction_data_hex, 'hex');
+  const plan = await buildApprovedAgentRegistration({
+    genesisHash: DEVNET_GENESIS, idlText,
+    owner: publicKey(s.agent_owner_pubkey),
+    signingAuthority: publicKey(s.device_pubkey),
+    agentId: Buffer.from(s.agent_id_hex, 'hex'), agentType: 'Drone',
+    capabilities: 33n | (1n << 15n), metadataHash: data.subarray(data.length - 32),
+    recentBlockhash: blockhash, lastValidBlockHeight: 500,
+  });
+  assert.equal(plan.instructionDataHex, fixture.instruction_data_hex);
+  assert.equal(plan.review.agentAccount, s.agent_account_pda);
+  assert.deepEqual(plan.review.accounts, fixture.instruction_accounts.map(account => ({
+    pubkey: account.pubkey, isSigner: account.is_signer,
+    isWritable: account.is_writable || account.pubkey === s.agent_owner_pubkey,
+  })));
+});
+
+test('agent registration rejects altered program, IDL, zero identity and missing authority', async () => {
+  const s = scenario('E2E-01-full');
+  const valid = { genesisHash: DEVNET_GENESIS, idlText,
+    owner: publicKey(s.agent_owner_pubkey), signingAuthority: publicKey(s.device_pubkey),
+    agentId: Buffer.from(s.agent_id_hex, 'hex'), agentType: 'Drone',
+    capabilities: 33n, metadataHash: hash('CON56:TEST_AGENT_METADATA'),
+    recentBlockhash: blockhash, lastValidBlockHeight: 500 };
+  await assert.rejects(buildApprovedAgentRegistration({ ...valid, genesisHash: 'other' }));
+  await assert.rejects(buildApprovedAgentRegistration({ ...valid, idlText: idlText + ' ' }));
+  await assert.rejects(buildApprovedAgentRegistration({ ...valid, agentId: Buffer.alloc(32) }));
+  await assert.rejects(buildApprovedAgentRegistration({ ...valid, capabilities: 0n }));
+  await assert.rejects(buildApprovedAgentRegistration({ ...valid,
+    signingAuthority: publicKey(new Uint8Array(32)) }));
 });
 
 test('approved identity, sequence, signer, source and destination checks fail closed', async () => {

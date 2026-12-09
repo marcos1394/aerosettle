@@ -47,10 +47,10 @@
   "devnet_e2e_complete": false,
   "live_rpc_reconciliation_complete": false,
   "local_validation": {
-    "web_tests_passed": 120,
+    "web_tests_passed": 122,
     "new_lifecycle_cases_passed": 7,
     "new_live_rpc_cases_passed": 5,
-    "transaction_sdk_tests_passed": 16,
+    "transaction_sdk_tests_passed": 18,
     "typescript": "PASS",
     "devnet_build": "PASS",
     "localnet_build": "PASS",
@@ -60,13 +60,25 @@
     "browser_prepare_view": "PASS_AT_450PX_WITH_INDEX_UNAVAILABLE",
     "live_devnet_account_read": "PASS_FINALIZED_READ_ONLY_SLOT_528111831",
     "main_marketplace_six_phase_unsigned": "PASS",
-    "historical_con36_asset_reverification": "PASS_REAL_FINALIZED_RPC_WITH_LATER_MINT_SUPPLY"
+    "historical_con36_asset_reverification": "PASS_REAL_FINALIZED_RPC_WITH_LATER_MINT_SUPPLY",
+    "devnet_agent_registration_simulation": "PASS_LIVE_RPC_NO_SIGNATURE_NO_SEND"
   },
   "github_ci": {
-    "audited_commit": "4c1c2844db91c0e45bc9cf8338623a566d72ed83",
-    "result": "SIX_SUCCESS_TWO_FAILURES_ONE_EXPECTED_SKIP_CON36_HISTORICAL_SUPPLY_CON46_PUBLIC_ADDRESS_FALSE_POSITIVES",
+    "audited_commit": "551bf9b0dc9073132a2634e675a83f384c5af0e9",
+    "result": "CON36_HISTORICAL_MATRIX_GLOBAL_SUPPLY_ASSERTION_FAILED_OTHER_ACTIVE_CHECKS_PASSED",
     "new_commit_result": "PENDING_PUSH_AND_CI"
   },
   "status": "UNSIGNED_SIX_PHASE_PREPARATION_COMPLETE_SIGN_SEND_RECONCILE_AND_AGENT_REGISTRATION_PENDING",
-  "main_marketplace_unsigned_adapter_tests": "PASS_INJECTED_RPC_ALL_SIX_PHASES_REAL_DEVNET_CREATE_FUND_ONLY"
+  "main_marketplace_unsigned_adapter_tests": "PASS_INJECTED_RPC_ALL_SIX_PHASES_REAL_DEVNET_CREATE_FUND_ONLY",
+  "devnet_agent_registration": {
+    "status": "SIMULATED_NOT_AUTHORIZED",
+    "agent_id_hex": "c55fec3473013391160487d36ad6dc5e06aec620b3f5bc8f1541b1120da0b984",
+    "agent_account_pda": "593a7fRnBPivgE3dGHK1quma3svgiRvUjCuL18HZ7J7w",
+    "owner_and_signing_authority": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
+    "fee_quote_lamports": 5000,
+    "rent_quote_lamports": 834300,
+    "account_exists": false,
+    "blockhash_approval_reusable": false
+  },
+  "historical_matrix_live_rpc_rerun": "PASS_8_SCENARIOS_7_LIVE_RPC_SETTLEMENTS_CURRENT_SUPPLY_8200000_NO_SEND"
 }

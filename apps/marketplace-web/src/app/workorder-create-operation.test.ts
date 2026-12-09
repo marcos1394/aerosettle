@@ -7,6 +7,7 @@ import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
 import { prepareCreateOperation, type CreateOperationInput } from '../devnet/workorder/createOperation.ts';
 import type { Rpc } from '../config/verify.ts';
 import { signCreateThenDiscard } from '../devnet/workorder/localCreateSignature.ts';
+import { prepareAgentRegistration } from '../devnet/workorder/registerAgentOperation.ts';
 import type { WalletIdentitySession } from '../devnet/wallet/standard.ts';
 
 const idl = readFileSync(new URL('../../public/idl/devnet-idl.json', import.meta.url), 'utf8');
@@ -27,7 +28,8 @@ function encoded(bytes: Uint8Array, owner: string, executable = false, slot = 50
     owner, executable } };
 }
 function fixture(changes: { genesis?: string; configOwner?: string; paused?: boolean;
-  orderExists?: boolean; simulationError?: unknown; fee?: number } = {}) {
+  orderExists?: boolean; simulationError?: unknown; fee?: number;
+  balance?: number } = {}) {
   const calls: string[] = [];
   const program = Buffer.alloc(36); program[0] = 2;
   program.set(new PublicKey(programDataAddress).toBytes(), 4);
@@ -58,6 +60,7 @@ function fixture(changes: { genesis?: string; configOwner?: string; paused?: boo
     if (method === 'getBlockHeight') return 100;
     if (method === 'isBlockhashValid') return { context: { slot: 51 }, value: true };
     if (method === 'getFeeForMessage') return { context: { slot: 51 }, value: changes.fee ?? 5_000 };
+    if (method === 'getBalance') return { context: { slot: 51 }, value: changes.balance ?? 50_000_000 };
     if (method === 'getMinimumBalanceForRentExemption') return 1_835_975;
     if (method === 'simulateTransaction') return { context: { slot: 52 },
       value: { err: changes.simulationError ?? null, unitsConsumed: 43_000 } };
@@ -65,6 +68,35 @@ function fixture(changes: { genesis?: string; configOwner?: string; paused?: boo
   };
   return { rpc, calls };
 }
+
+test('main marketplace prepares a Solflare-owned AgentAccount without registration send', async () => {
+  const { rpc, calls } = fixture();
+  const result = await prepareAgentRegistration({
+    owner: 'GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS',
+    agentIdHex: '11'.repeat(32), metadata: 'CON-56 test drone',
+    capabilities: '33',
+  }, rpc, async () => idl);
+  assert.equal(result.plan.review.phase, 'REGISTER_AGENT');
+  assert.equal(result.plan.review.owner, result.owner);
+  assert.equal(result.plan.review.signingAuthority, result.owner);
+  assert.equal(result.simulation.rentLamports, 1_835_975);
+  assert.equal(result.simulation.stage, 'SIMULATED');
+  assert.ok(calls.includes('simulateTransaction'));
+  assert.ok(!calls.includes('sendTransaction'));
+});
+
+test('test agent registration rejects prior account, pause, insufficient SOL and wrong IDL', async () => {
+  const input = { owner: 'GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS',
+    agentIdHex: '11'.repeat(32), metadata: 'CON-56 test drone', capabilities: '33' };
+  for (const change of [{ orderExists: true }, { paused: true }, { balance: 0 }]) {
+    const { rpc, calls } = fixture(change);
+    await assert.rejects(prepareAgentRegistration(input, rpc, async () => idl));
+    assert.ok(!calls.includes('sendTransaction'));
+  }
+  const { rpc, calls } = fixture();
+  await assert.rejects(prepareAgentRegistration(input, rpc, async () => idl + ' '));
+  assert.ok(!calls.includes('simulateTransaction'));
+});
 
 test('main frontend CREATE binds real RPC identity, protocol state and exact unsigned simulation', async () => {
   const { rpc, calls } = fixture();

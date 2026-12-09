@@ -658,6 +658,25 @@ export type WorkOrderInstructionPlan = {
   };
 };
 
+export type AgentRegistrationInput = {
+  genesisHash: string; idlText: string; owner: PublicKey;
+  signingAuthority: PublicKey; agentId: Uint8Array;
+  agentType: 'Drone'; capabilities: bigint; metadataHash: Uint8Array;
+  recentBlockhash: string; lastValidBlockHeight: number;
+};
+export type AgentRegistrationPlan = {
+  transaction: Transaction; unsignedBase64: string; messageSha256: string;
+  approvalSha256: string; instructionDataHex: string;
+  review: {
+    network: 'devnet'; genesisHash: string; phase: 'REGISTER_AGENT';
+    programId: string; idlSha256: string; protocolConfig: string;
+    agentAccount: string; owner: string; signingAuthority: string;
+    capabilities: string; metadataHashHex: string;
+    feePayer: string; blockhash: string; lastValidBlockHeight: number;
+    accounts: { pubkey: string; isSigner: boolean; isWritable: boolean }[];
+  };
+};
+
 const WORKORDER_PHASES: Record<WorkOrderPhase, {
   instruction: string; discriminatorHex: string; before: WorkOrderState | null;
   accounts: readonly [string, boolean, boolean][];
@@ -838,6 +857,92 @@ export async function buildApprovedWorkOrderInstruction(
     messageSha256, approvalSha256, instructionDataHex: data.toString('hex'), review };
 }
 
+/** Registers one Devnet-only test agent under the connected human owner. */
+export async function buildApprovedAgentRegistration(
+  input: AgentRegistrationInput
+): Promise<AgentRegistrationPlan> {
+  if (input.genesisHash !== DEVNET_GENESIS ||
+      input.agentType !== 'Drone' || input.capabilities <= 0n ||
+      input.capabilities > (1n << 64n) - 1n)
+    throw Error('Approved agent registration context invalid');
+  const owner = requirePublicKey(input.owner, 'owner');
+  const signingAuthority = requirePublicKey(input.signingAuthority, 'signing authority');
+  const agentId = bytes32(input.agentId, 'agentId');
+  const metadata = bytes32(input.metadataHash, 'metadataHash');
+  if (agentId.every((value) => value === 0) ||
+      metadata.every((value) => value === 0))
+    throw Error('Agent ID and metadata commitment must be nonzero');
+  const idlSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(input.idlText))).toString('hex');
+  if (idlSha256 !== APPROVED_IDL_SHA256.devnet)
+    throw Error('Approved IDL bytes mismatch');
+  const idl = JSON.parse(input.idlText) as TransactionIdl;
+  if (idl.address !== PROGRAM_ID.toBase58()) throw Error('Approved Program ID mismatch');
+  const definition = unique(idl.instructions, 'register_agent');
+  const expected = [['protocol_config', false, true], ['agent_account', false, true],
+    ['owner', true, true], ['system_program', false, false]] as const;
+  if (Buffer.from(definition.discriminator).toString('hex') !== '879d42c30271af1e' ||
+      definition.accounts.length !== expected.length ||
+      definition.accounts.some((meta, index) => {
+        const [name, signer, writable] = expected[index]!;
+        return normalize(meta.name) !== normalize(name) ||
+          Boolean(meta.signer ?? meta.isSigner) !== signer ||
+          Boolean(meta.writable ?? meta.isMut) !== writable;
+      })) throw Error('Approved agent registration layout mismatch');
+  const config = PublicKey.findProgramAddressSync([Buffer.from('protocol_config')], PROGRAM_ID)[0];
+  const agent = PublicKey.findProgramAddressSync([
+    Buffer.from('agent'), config.toBuffer(), agentId,
+  ], PROGRAM_ID)[0];
+  const mapping: Record<string, PublicKey> = {
+    protocolconfig: config, agentaccount: agent, owner,
+    systemprogram: SystemProgram.programId,
+  };
+  const accounts = definition.accounts.map((meta, index) => {
+    const pubkey = mapping[normalize(meta.name)];
+    if (!pubkey || (meta.address && meta.address !== pubkey.toBase58()))
+      throw Error('Approved agent registration account mismatch');
+    const [, isSigner, isWritable] = expected[index]!;
+    return { pubkey, isSigner, isWritable };
+  });
+  const args: Record<string, unknown> = { agent_id: agentId,
+    signing_authority: signingAuthority, agent_type: input.agentType,
+    capabilities: input.capabilities, metadata_hash: metadata };
+  checkFields(definition.args, Object.keys(args));
+  const data = Buffer.concat([discriminator(definition), ...definition.args.map((field) => {
+    const key = Object.keys(args).find((item) => normalize(item) === normalize(field.name));
+    if (!key) throw Error(`Missing argument ${field.name}`);
+    return encodeValue(idl, field.type, args[key]);
+  })]);
+  new PublicKey(input.recentBlockhash);
+  if (!Number.isSafeInteger(input.lastValidBlockHeight) || input.lastValidBlockHeight <= 0)
+    throw Error('Invalid last valid block height');
+  const transaction = new Transaction({ feePayer: owner,
+    recentBlockhash: input.recentBlockhash }).add(new TransactionInstruction({
+      programId: PROGRAM_ID, keys: accounts, data,
+    }));
+  const compiled = Transaction.from(transaction.serialize({
+    requireAllSignatures: false, verifySignatures: false,
+  }));
+  const messageSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    transaction.serializeMessage())).toString('hex');
+  const review = { network: 'devnet' as const, genesisHash: input.genesisHash,
+    phase: 'REGISTER_AGENT' as const, programId: PROGRAM_ID.toBase58(), idlSha256,
+    protocolConfig: config.toBase58(), agentAccount: agent.toBase58(),
+    owner: owner.toBase58(), signingAuthority: signingAuthority.toBase58(),
+    capabilities: input.capabilities.toString(), metadataHashHex: metadata.toString('hex'),
+    feePayer: owner.toBase58(), blockhash: input.recentBlockhash,
+    lastValidBlockHeight: input.lastValidBlockHeight,
+    accounts: compiled.instructions[0]!.keys.map(({ pubkey, isSigner, isWritable }) => ({
+      pubkey: pubkey.toBase58(), isSigner, isWritable,
+    })) };
+  const approvalSha256 = Buffer.from(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(`${messageSha256}:${JSON.stringify(review)}`))).toString('hex');
+  return { transaction, unsignedBase64: transaction.serialize({
+    requireAllSignatures: false, verifySignatures: false,
+  }).toString('base64'), messageSha256, approvalSha256,
+    instructionDataHex: data.toString('hex'), review };
+}
+
 export type WorkOrderRpc = (method: string, params: unknown[]) => Promise<unknown>;
 export type WorkOrderSimulation = {
   stage: 'SIMULATED'; messageSha256: string; approvalSha256: string; blockhash: string;
@@ -856,7 +961,7 @@ function rpcContext(value: unknown, label: string): { slot: number; value: unkno
 
 /** Quotes and simulates the exact unsigned message. It never signs or broadcasts. */
 export async function simulateApprovedWorkOrderInstruction(
-  plan: WorkOrderInstructionPlan, rpc: WorkOrderRpc,
+  plan: WorkOrderInstructionPlan | AgentRegistrationPlan, rpc: WorkOrderRpc,
   limits: { maxFeeLamports: number; maxRentLamports: number }
 ): Promise<WorkOrderSimulation> {
   if (![limits.maxFeeLamports, limits.maxRentLamports].every(value =>
@@ -894,7 +999,8 @@ export async function simulateApprovedWorkOrderInstruction(
     Number(fee.value) > limits.maxFeeLamports)
     throw new Error('Fee unavailable or exceeds cap');
   const rentSize = plan.review.phase === 'CREATE' ? 585 :
-    plan.review.phase === 'FUND' ? 165 : 0;
+    plan.review.phase === 'FUND' ? 165 :
+      plan.review.phase === 'REGISTER_AGENT' ? 196 : 0;
   const rent = rentSize ? await rpc('getMinimumBalanceForRentExemption',
     [rentSize, { commitment: 'confirmed' }]) : 0;
   if (!Number.isSafeInteger(rent) || Number(rent) < 0 ||
@@ -922,7 +1028,8 @@ export async function simulateApprovedWorkOrderInstruction(
 
 /** Verifies a wallet's returned bytes; it neither proves the wallet's active chain nor broadcasts. */
 export async function verifyWalletSignedWorkOrder(
-  plan: WorkOrderInstructionPlan, simulation: WorkOrderSimulation,
+  plan: WorkOrderInstructionPlan | AgentRegistrationPlan,
+  simulation: WorkOrderSimulation,
   signedTransaction: Uint8Array, walletAccount: PublicKey
 ): Promise<void> {
   if (!(signedTransaction instanceof Uint8Array) ||
