@@ -51,7 +51,7 @@ async function fixture() {
     if (method === 'getGenesisHash') return DEVNET_MANIFEST.genesis_hash;
     if (method === 'getBlockHeight') return 1;
     if (method === 'isBlockhashValid') return { value: true };
-    if (method === 'sendRawTransaction') {
+    if (method === 'sendTransaction') {
       broadcasts++;
       signedBytes = String(params[0]);
       signature = bs58.encode(Transaction.from(Buffer.from(signedBytes, 'base64')).signature!);
@@ -149,7 +149,7 @@ test('ambiguous RPC 429 records the signature and recovery never resends', async
   const sample = await fixture();
   let calls = 0;
   const rpc: Rpc = async (method, params) => {
-    if (method === 'sendRawTransaction') { calls++; throw Error('429'); }
+    if (method === 'sendTransaction') { calls++; throw Error('429'); }
     if (method === 'getSignatureStatuses') return { value: [null] };
     return sample.rpc(method, params);
   };
@@ -159,7 +159,7 @@ test('ambiguous RPC 429 records the signature and recovery never resends', async
   /BROADCAST_OUTCOME_UNKNOWN_RECOVER_BY_SIGNATURE/);
   assert.equal(calls, 1);
   assert.ok(pendingAttempt(sample.storage));
-  assert.equal((await recoverSubmittedAttempt(sample.storage, rpc))?.stage, 'SUBMITTED');
+  assert.equal((await recoverSubmittedAttempt(sample.storage, rpc))?.stage, 'BROADCAST_UNKNOWN');
   assert.equal(calls, 1);
 });
 
@@ -203,5 +203,19 @@ test('concurrent double click allows only one wallet prompt and one broadcast', 
   release();
   await first;
   assert.equal(prompts, 1);
+  assert.equal(sample.broadcasts(), 1);
+});
+
+test('missing transaction after expiry and a corrupt journal both block blind retry', async () => {
+  const sample = await fixture();
+  const input = { ...sample, approvedIntentId: 'approved', requiredIntentId: 'approved',
+    maxPayerDebitLamports: 1_020_000, recheckLiveState: async () => {} };
+  await submitHumanApprovedMessage(input);
+  const rpc: Rpc = async (method, params) => method === 'getSignatureStatuses' ? { value: [null] }
+    : method === 'getBlockHeight' ? 101 : sample.rpc(method, params);
+  await assert.rejects(recoverSubmittedAttempt(sample.storage, rpc), /EXPIRED_WITHOUT_STATUS/);
+  await assert.rejects(submitHumanApprovedMessage(input), /PENDING_SIGNATURE/);
+  sample.storage.setItem('con56:devnet:pending-signature', '{');
+  await assert.rejects(submitHumanApprovedMessage(input), /CORRUPT_ATTEMPT/);
   assert.equal(sample.broadcasts(), 1);
 });

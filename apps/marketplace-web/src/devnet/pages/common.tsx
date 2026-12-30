@@ -24,6 +24,7 @@ export function CatalogNotice() {
         'La navegación sigue disponible. No se muestra ninguna cuenta como actual hasta que se publique una instantánea nueva y verificada.')}</p>
       <p className="micro">{verification.reason}</p>
       <div className="devnet-inline-actions"><button onClick={reload}>{c('Try again', 'Reintentar')}</button>
+        <Link to="/app/settlements" className="button">{c('Past settlements', 'Liquidaciones históricas')}</Link>
         <Link to="/status" className="button">{c('View status', 'Ver estado')}</Link></div>
     </div>
   </section>;

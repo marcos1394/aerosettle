@@ -41,7 +41,7 @@ export function RegisterTestAgentComposer() {
     if (!import.meta.env.DEV) return;
     let active = true;
     void import('./localHumanSubmission.ts').then(async ({ recoverSubmittedAttempt }) => {
-      const result = await recoverSubmittedAttempt(sessionStorage,
+      const result = await recoverSubmittedAttempt(localStorage,
         createRpc(DEVNET_MANIFEST.rpc_endpoint));
       if (active && result?.phase === 'REGISTER_AGENT') {
         if (result.stage === 'FINALIZED') {
@@ -68,7 +68,7 @@ export function RegisterTestAgentComposer() {
     if (!import.meta.env.DEV) return;
     try {
       const { recoverSubmittedAttempt } = await import('./localHumanSubmission.ts');
-      const result = await recoverSubmittedAttempt(sessionStorage,
+      const result = await recoverSubmittedAttempt(localStorage,
         createRpc(DEVNET_MANIFEST.rpc_endpoint));
       if (!result || result.phase !== 'REGISTER_AGENT') {
         setSubmissionStatus('NO_REGISTRATION_ATTEMPT_TO_RECOVER'); return;
@@ -88,11 +88,11 @@ export function RegisterTestAgentComposer() {
   }
   async function simulate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (lock.current || address !== SOLFLARE_TEST_ACCOUNT ||
+    if (lock.current || submissionLock.current || address !== SOLFLARE_TEST_ACCOUNT ||
         snapshot.networkStatus === 'WRONG_NETWORK') return;
     lock.current = true;
     const current = ++epoch.current;
-    setBusy(true); setPrepared(undefined); setError('');
+    setBusy(true); setHumanApproval(false); setPrepared(undefined); setError('');
     try {
       const result = await prepareAgentRegistration({ owner: address,
         agentIdHex, metadata, capabilities });
@@ -109,35 +109,41 @@ export function RegisterTestAgentComposer() {
         agentIdHex !== CON56_TEST_AGENT_ID || metadata !== TEST_AGENT_METADATA ||
         capabilities !== '33' || prepared.plan.review.agentAccount !== TEST_AGENT_PDA ||
         prepared.plan.instructionDataHex.length === 0) return;
-    const instructionBytes = Uint8Array.from(prepared.plan.instructionDataHex.match(/../g)!,
-      (byte) => Number.parseInt(byte, 16));
-    const instructionDigest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-      instructionBytes)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-    if (instructionDigest !== 'd266ed510f6c25a6b45f7fe5efe61fc143546b1e42bf7008ba3155f2b2c91bee')
-      return;
     submissionLock.current = true;
     setSubmissionBusy(true); setSubmissionStatus('AWAITING_HUMAN_APPROVAL');
     const currentEpoch = epoch.current;
     try {
+      const instructionBytes = Uint8Array.from(prepared.plan.instructionDataHex.match(/../g)!,
+        (byte) => Number.parseInt(byte, 16));
+      const instructionDigest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+        instructionBytes)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      if (instructionDigest !== 'd266ed510f6c25a6b45f7fe5efe61fc143546b1e42bf7008ba3155f2b2c91bee')
+        throw Error('REGISTRATION_INSTRUCTION_MISMATCH');
+      if (!navigator.locks) throw Error('BROWSER_LOCK_UNAVAILABLE');
       const { submitHumanApprovedMessage } = await import('./localHumanSubmission.ts');
-      const result = await submitHumanApprovedMessage({ session, plan: prepared.plan,
-        simulation: prepared.simulation, rpc: createRpc(DEVNET_MANIFEST.rpc_endpoint),
-        storage: sessionStorage,
-        approvedIntentId: import.meta.env.VITE_CON56_APPROVED_REGISTRATION_INTENT,
-        requiredIntentId: REGISTRATION_INTENT_ID, maxPayerDebitLamports: 1_020_000,
-        recheckLiveState: async () => {
-          if (currentEpoch !== epoch.current) throw Error('REVIEWED_FORM_CHANGED');
-          const fresh = await prepareAgentRegistration({ owner: SOLFLARE_TEST_ACCOUNT,
-            agentIdHex, metadata, capabilities });
-          if (fresh.plan.instructionDataHex !== prepared.plan.instructionDataHex ||
-              fresh.plan.review.agentAccount !== prepared.plan.review.agentAccount ||
-              fresh.owner !== prepared.owner || fresh.capabilities !== '33' ||
-              fresh.metadataSha256 !== prepared.metadataSha256)
-            throw Error('REGISTRATION_CONTEXT_CHANGED');
-          if (currentEpoch !== epoch.current) throw Error('REVIEWED_FORM_CHANGED');
-        },
-        onStage: (stage) => setSubmissionStatus(stage),
-      });
+      const result = await navigator.locks.request('con56:devnet:registration',
+        { ifAvailable: true }, async (guard) => {
+          if (!guard) throw Error('ANOTHER_TAB_IS_SUBMITTING');
+          return submitHumanApprovedMessage({ session, plan: prepared.plan,
+            simulation: prepared.simulation, rpc: createRpc(DEVNET_MANIFEST.rpc_endpoint),
+            storage: localStorage,
+            approvedIntentId: import.meta.env.VITE_CON56_APPROVED_REGISTRATION_INTENT,
+            requiredIntentId: REGISTRATION_INTENT_ID, maxPayerDebitLamports: 1_020_000,
+            recheckLiveState: async () => {
+              if (currentEpoch !== epoch.current) throw Error('REVIEWED_FORM_CHANGED');
+              const fresh = await prepareAgentRegistration({ owner: SOLFLARE_TEST_ACCOUNT,
+                agentIdHex, metadata, capabilities });
+              if (fresh.plan.instructionDataHex !== prepared.plan.instructionDataHex ||
+                  fresh.plan.review.agentAccount !== prepared.plan.review.agentAccount ||
+                  fresh.simulation.maxPayerDebitLamports > 1_020_000 ||
+                  fresh.owner !== prepared.owner || fresh.capabilities !== '33' ||
+                  fresh.metadataSha256 !== prepared.metadataSha256)
+                throw Error('REGISTRATION_CONTEXT_CHANGED');
+              if (currentEpoch !== epoch.current) throw Error('REVIEWED_FORM_CHANGED');
+            },
+            onStage: (stage) => setSubmissionStatus(stage),
+          });
+        });
       setSubmissionStatus(`SUBMITTED · ${result.signature} · awaiting finalized RPC evidence`);
     } catch (cause) {
       setSubmissionStatus(`NO_AUTOMATIC_RETRY: ${cause instanceof Error ? cause.message : 'SUBMISSION_BLOCKED'}`);

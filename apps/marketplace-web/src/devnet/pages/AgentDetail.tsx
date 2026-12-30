@@ -7,18 +7,31 @@ import { explorerUrl, parseAgent, type VerifiedAgent } from '../catalog.ts';
 import { fetchRecord } from '../index.ts';
 import { Address, CapabilityChips, CatalogNotice, ProofBadge } from './common.tsx';
 
+import { createRpc } from '../../config/verify.ts';
+import { DEVNET_MANIFEST } from '../../config/devnet-manifest.ts';
+import { fetchAgentByAccount } from '../workorder/liveAgent.ts';
+
+const rpc = createRpc(DEVNET_MANIFEST.rpc_endpoint);
 export default function AgentDetail() {
   const c = useCopy();
   const { pubkey = '' } = useParams();
-  const { catalog, ready } = useDevnetData();
+  const { catalog, ready, verification } = useDevnetData();
   const [record, setRecord] = useState<VerifiedAgent>();
+  const [directSlot, setDirectSlot] = useState<number>();
   const [error, setError] = useState('');
   useEffect(() => {
     setRecord(undefined); setError('');
-    if (!catalog || !ready) return;
-    const listed = catalog.agents.find((agent) => agent.agent_account === pubkey);
-    if (!listed) { setError('ACCOUNT_NOT_INDEXED'); return; }
+    setDirectSlot(undefined);
+    const listed = catalog?.agents.find((agent) => agent.agent_account === pubkey);
     const controller = new AbortController();
+    if (!listed || !ready || !catalog) {
+      if (verification.provenance !== 'LIVE_DEVNET_READ_ONLY' ||
+          !['DEGRADED_READ_ONLY', 'VERIFIED'].includes(verification.status)) return;
+      void fetchAgentByAccount(pubkey, rpc, controller.signal).then(({ record, slot }) => {
+        if (!controller.signal.aborted) { setDirectSlot(slot); setRecord(record); }
+      }).catch(() => { if (!controller.signal.aborted) setError('ACTIVE_AGENT_UNVERIFIED'); });
+      return () => controller.abort();
+    }
     void fetchRecord('agents', pubkey, ready, catalog.provenance, fetch, controller.signal)
       .then((row) => {
         const detail = parseAgent(row);
@@ -27,18 +40,18 @@ export default function AgentDetail() {
       }).catch((cause) => { if (!controller.signal.aborted)
         setError(cause instanceof Error ? cause.message : 'DETAIL_UNAVAILABLE'); });
     return () => controller.abort();
-  }, [catalog, ready, pubkey]);
+  }, [catalog, ready, pubkey, verification]);
   return <div className="devnet-workspace-page">
     <PageHeader eyebrow={c('AGENT / VERIFIED RECORD', 'AGENTE / REGISTRO VERIFICADO')}
       title={c('Agent account', 'Cuenta de agente')}
-      description={c('Public fields from one finalized Devnet snapshot. Agent Cards and metadata do not grant financial authority.',
-        'Campos públicos de una instantánea finalizada de Devnet. Agent Cards y metadatos no conceden autoridad financiera.')} />
+      description={c('Finalized Devnet snapshot or direct RPC lookup of an active agent. Agent Cards and metadata do not grant financial authority.',
+        'Instantánea finalizada de Devnet o consulta RPC directa de un agente activo. Agent Cards y metadatos no conceden autoridad financiera.')} />
     <CatalogNotice />
-    {catalog && <>
+    {(catalog || verification.provenance === 'LIVE_DEVNET_READ_ONLY') && <>
       {!record && <div className="devnet-unavailable" role="status">
         <Icon name="agents" /><div><h2>{error ? c('Record unavailable', 'Registro no disponible') : c('Verifying account detail…', 'Verificando detalle de cuenta…')}</h2>
           {error && <p>{error}</p>}<Link to="/app/agents">{c('Back to agents', 'Volver a agentes')}</Link></div></div>}
-      {record && <article className="panel devnet-detail-panel">
+      {record?.agent_account === pubkey && <article className="panel devnet-detail-panel">
         <div className="devnet-detail-head"><span className="agent-icon"><Icon name="agents" /></span><ProofBadge /></div>
         <h2><Address value={record.agent_account} full /></h2>
         <div className="devnet-detail-grid">
@@ -50,8 +63,9 @@ export default function AgentDetail() {
           <div><small>{c('Active flag', 'Marca activa')}</small><strong>{String(record.active)}</strong></div>
           <div><small>ProtocolConfig</small><Address value={record.protocol_config} full /></div>
           <div><small>{c('Network', 'Red')}</small><strong>Solana Devnet</strong></div>
+          {directSlot !== undefined ? <div><small>RPC · finalized</small><strong>{directSlot.toLocaleString()}</strong></div> : catalog && <>
           <div><small>{c('Snapshot slot', 'Slot de instantánea')}</small><strong>{catalog.provenance.slot_max.toLocaleString()}</strong></div>
-          <div><small>{c('Observed', 'Observado')}</small><strong>{catalog.provenance.generated_at}</strong></div>
+          <div><small>{c('Observed', 'Observado')}</small><strong>{catalog.provenance.generated_at}</strong></div></>}
         </div>
         <section><h3>{c('On-chain capability bits', 'Bits de capacidad on-chain')}</h3>
           <CapabilityChips mask={record.capabilities} /></section>

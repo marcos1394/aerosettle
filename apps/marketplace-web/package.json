@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:devnet": "vite --mode devnet --host 127.0.0.1 --port 5174 --strictPort",
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/app/*.test.ts src/config/*.test.ts staging/*.test.mjs",

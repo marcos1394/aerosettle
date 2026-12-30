@@ -16,7 +16,7 @@ type SignFeature = { version: string; signTransaction(input: {
 export type SubmittedAttempt = { phase: Plan['review']['phase'];
   messageSha256: string; approvalSha256: string; signature: string;
   genesisHash: string; programId: string; lastValidBlockHeight: number;
-  stage: 'SUBMITTED' | 'CONFIRMED' | 'FINALIZED'; slot: number | null };
+  stage: 'BROADCAST_UNKNOWN' | 'SUBMITTED' | 'CONFIRMED' | 'FINALIZED'; slot: number | null };
 export type AttemptStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const KEY = 'con56:devnet:pending-signature';
 const inFlight = new Set<string>();
@@ -42,15 +42,16 @@ export function pendingAttempt(storage: AttemptStorage): SubmittedAttempt | null
     if (!['REGISTER_AGENT', 'CREATE', 'FUND', 'CLAIM', 'SUBMIT', 'VERIFY', 'SETTLE']
       .includes(value.phase) || !/^[a-f0-9]{64}$/.test(value.messageSha256) ||
       !/^[a-f0-9]{64}$/.test(value.approvalSha256) ||
-      typeof value.signature !== 'string' ||
+      typeof value.signature !== 'string' || value.signature.length > 88 ||
+      bs58.decode(value.signature).length !== 64 ||
       value.genesisHash !== DEVNET_MANIFEST.genesis_hash ||
       value.programId !== DEVNET_MANIFEST.program_id ||
       !Number.isSafeInteger(value.lastValidBlockHeight) ||
       value.lastValidBlockHeight <= 0 ||
-      !['SUBMITTED', 'CONFIRMED', 'FINALIZED'].includes(value.stage))
+      !['BROADCAST_UNKNOWN', 'SUBMITTED', 'CONFIRMED', 'FINALIZED'].includes(value.stage))
       throw Error('CORRUPT_ATTEMPT');
     return value;
-  } catch { storage.removeItem(KEY); return null; }
+  } catch { throw Error('CORRUPT_ATTEMPT_REQUIRES_REVIEW'); }
 }
 
 /** Read-only recovery after refresh or RPC failure. Never broadcasts a saved attempt. */
@@ -62,7 +63,13 @@ export async function recoverSubmittedAttempt(storage: AttemptStorage,
     throw Error('RECOVERY_RPC_GENESIS_MISMATCH');
   const status = statusOf(await rpc('getSignatureStatuses', [[attempt.signature],
     { searchTransactionHistory: true }]));
-  if (!status) return attempt;
+  if (!status) {
+    // Local storage alone cannot establish acceptance, finality or absence.
+    const height = await rpc('getBlockHeight', [{ commitment: 'finalized' }]);
+    if (Number.isSafeInteger(height) && Number(height) > attempt.lastValidBlockHeight)
+      throw Error('EXPIRED_WITHOUT_STATUS_REVIEW_ACCOUNT_BEFORE_RETRY');
+    return { ...attempt, stage: 'BROADCAST_UNKNOWN', slot: null };
+  }
   if (status.err !== null) throw Error('SUBMITTED_TRANSACTION_FAILED');
   if (!Number.isSafeInteger(status.slot) || Number(status.slot) <= 0)
     throw Error('SIGNATURE_STATUS_RPC_INCOMPLETE');
@@ -124,6 +131,8 @@ export async function submitHumanApprovedMessage(input: {
       input.simulation.approvalSha256 !== input.plan.approvalSha256 ||
       !Number.isSafeInteger(input.maxPayerDebitLamports) ||
       input.maxPayerDebitLamports < 0 ||
+      !Number.isSafeInteger(input.simulation.maxPayerDebitLamports) ||
+      input.simulation.maxPayerDebitLamports < 0 ||
       input.simulation.maxPayerDebitLamports > input.maxPayerDebitLamports)
     throw Error('EXACT_SIMULATION_MISMATCH');
   const feature = connected.wallet.features['solana:signTransaction'] as SignFeature | undefined;
@@ -169,16 +178,19 @@ export async function submitHumanApprovedMessage(input: {
     genesisHash: input.plan.review.genesisHash,
     programId: input.plan.review.programId,
     lastValidBlockHeight: input.simulation.lastValidBlockHeight,
-    signature, stage: 'SUBMITTED', slot: null };
+    signature, stage: 'BROADCAST_UNKNOWN', slot: null };
   // Record before the one allowed broadcast. An ambiguous 429 must be recovered
   // by signature lookup, never by automatically resending signed bytes.
+  if (pendingAttempt(input.storage)) throw Error('PENDING_SIGNATURE_REQUIRES_RECOVERY');
   input.storage.setItem(KEY, JSON.stringify(attempt));
   try {
-    const returned = await input.rpc('sendRawTransaction', [Buffer.from(signed).toString('base64'),
+    const returned = await input.rpc('sendTransaction', [Buffer.from(signed).toString('base64'),
       { encoding: 'base64', skipPreflight: false,
         preflightCommitment: 'confirmed', maxRetries: 0 }]);
     if (returned !== signature) throw Error('RPC_RETURNED_DIFFERENT_SIGNATURE');
   } catch { throw Error('BROADCAST_OUTCOME_UNKNOWN_RECOVER_BY_SIGNATURE'); }
+  attempt.stage = 'SUBMITTED';
+  input.storage.setItem(KEY, JSON.stringify(attempt));
   input.onStage?.('SUBMITTED');
   return attempt;
   } finally { inFlight.delete(input.plan.approvalSha256); }

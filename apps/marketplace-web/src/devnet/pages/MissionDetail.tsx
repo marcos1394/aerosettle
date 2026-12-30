@@ -6,6 +6,7 @@ import { useDevnetData } from '../DevnetDataProvider.tsx';
 import { explorerUrl, parseWorkOrder, type VerifiedWorkOrder } from '../catalog.ts';
 import { fetchRecord } from '../index.ts';
 import { Address, CapabilityChips, CatalogNotice, ProofBadge } from './common.tsx';
+import Settlements from './Settlements.tsx';
 import { WorkOrderReviewPanel } from '../workorder/WorkOrderReviewPanel.tsx';
 import { DEVNET_MANIFEST } from '../../config/devnet-manifest.ts';
 import { createRpc } from '../../config/verify.ts';
@@ -77,7 +78,8 @@ export default function MissionDetail() {
         <div className="devnet-inline-actions"><a className="button" href={explorerUrl(record.work_order_account)} target="_blank" rel="noopener noreferrer">Solana Explorer ↗</a>
           <Link className="button" to="/app/missions">{c('Back to missions', 'Volver a misiones')}</Link></div>
       </article>}
-      {record && live && <WorkOrderReviewPanel order={record} preverifiedLive={live} />}
+      {record?.status === 'Settled' && <Settlements order={record.work_order_account} />}
+      {record && record.status !== 'Settled' && live && <WorkOrderReviewPanel order={record} preverifiedLive={live} />}
     </>
   </div>;
 }

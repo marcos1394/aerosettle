@@ -12,7 +12,7 @@ export default function MissionPrepare() {
       description={c('Build and simulate an exact unsigned CREATE instruction against verified Devnet accounts.',
         'Construye y simula una instrucción CREATE exacta sin firma contra cuentas Devnet verificadas.')} />
     <CreateWorkOrderComposer />
-    <RegisterTestAgentComposer />
+    {import.meta.env.DEV && <RegisterTestAgentComposer />}
     <Link className="button" to="/app/missions">{c('Back to missions', 'Volver a misiones')}</Link>
   </div>;
 }

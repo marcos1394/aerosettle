@@ -5,7 +5,7 @@ import { Buffer } from 'buffer';
 import { PublicKey } from '@solana/web3.js';
 import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
 import type { Rpc } from '../config/verify.ts';
-import { fetchLiveAgent } from '../devnet/workorder/liveAgent.ts';
+import { fetchAgentByAccount, fetchLiveAgent } from '../devnet/workorder/liveAgent.ts';
 
 const program = new PublicKey(DEVNET_MANIFEST.program_id);
 const config = PublicKey.findProgramAddressSync([Buffer.from('protocol_config')], program)[0];
@@ -55,6 +55,10 @@ test('finalized AgentAccount binds PDA, owner, signer, capabilities and sequence
 test('changed owner, signer, status, PDA and genesis cannot reuse earlier identity', async () => {
   const f = fixture();
   const original = await fetchLiveAgent(id.toString('hex'), f.rpc);
+  const direct = await fetchAgentByAccount(original.account, f.rpc);
+  assert.equal(direct.record.owner, original.owner);
+  assert.equal(direct.record.agent_id, original.agentIdHex);
+  await assert.rejects(fetchAgentByAccount(original.owner, f.rpc));
   assert.equal(original.owner, owner.toBase58());
   new PublicKey(Buffer.alloc(32, 31)).toBuffer().copy(f.bytes, 73);
   const changed = await fetchLiveAgent(id.toString('hex'), f.rpc);

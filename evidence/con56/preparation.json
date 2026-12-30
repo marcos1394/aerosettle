@@ -47,7 +47,7 @@
   "devnet_e2e_complete": false,
   "live_rpc_reconciliation_complete": false,
   "local_validation": {
-    "web_tests_passed": 129,
+    "web_tests_passed": 131,
     "new_lifecycle_cases_passed": 7,
     "new_live_rpc_cases_passed": 5,
     "transaction_sdk_tests_passed": 18,
@@ -66,14 +66,14 @@
     "public_devnet_bundle_excludes_submission": "PASS_NO_SEND_RAW_OR_SIGN_TRANSACTION"
   },
   "github_ci": {
-    "audited_commit": "7cf876efc5b16ed2138895c8e9f3f9f8510f3bcb",
-    "result": "CON36_AND_ALL_COMPLETED_SCOPED_WORKFLOWS_PASS_CON46_IN_PROGRESS",
-    "new_commit_result": "PENDING_PUSH_AND_CI"
+    "audited_commit": "67fece5f809476e93addf768aa17335e1c1f4f22",
+    "result": "EIGHT_ACTIVE_WORKFLOWS_SUCCESS",
+    "current_checks": "https://github.com/marcos1394/aerosettle/pull/60/checks"
   },
   "status": "UNSIGNED_SIX_PHASE_PREPARATION_COMPLETE_SIGN_SEND_RECONCILE_AND_AGENT_REGISTRATION_PENDING",
   "main_marketplace_unsigned_adapter_tests": "PASS_INJECTED_RPC_ALL_SIX_PHASES_REAL_DEVNET_CREATE_FUND_ONLY",
   "devnet_agent_registration": {
-    "status": "SIMULATED_NOT_AUTHORIZED",
+    "status": "APPROVED_INTENT_AWAITING_FRESH_WALLET_SIGNATURE",
     "agent_id_hex": "c55fec3473013391160487d36ad6dc5e06aec620b3f5bc8f1541b1120da0b984",
     "agent_account_pda": "593a7fRnBPivgE3dGHK1quma3svgiRvUjCuL18HZ7J7w",
     "owner_and_signing_authority": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
@@ -83,8 +83,16 @@
     "blockhash_approval_reusable": false,
     "intent_id": "2e4925d42be2e487b31422955cd7b12df5d115b68bf1d803a00a4cb2e98845fc",
     "max_owner_debit_lamports": 1020000,
-    "approval_status": "PENDING_EXPLICIT_HUMAN_APPROVAL",
-    "actual_submission": "NOT_SENT"
+    "approval_status": "OWNER_APPROVED_EXACT_REGISTRATION_INTENT_ONLY",
+    "actual_submission": "NOT_SENT",
+    "account_checked_finalized_slot": 538606097
   },
-  "historical_matrix_live_rpc_rerun": "PASS_8_SCENARIOS_7_LIVE_RPC_SETTLEMENTS_CURRENT_SUPPLY_8200000_NO_SEND"
+  "historical_matrix_live_rpc_rerun": "PASS_8_SCENARIOS_7_LIVE_RPC_SETTLEMENTS_CURRENT_SUPPLY_8200000_NO_SEND",
+  "historical_receipts": {
+    "count": 7,
+    "rejected_events": 4,
+    "source": "CON36",
+    "sha256": "d58875594b30b6765f6090229443d685575fb4bd0d2c2d472df2be8a4f50f9e4",
+    "is_financial_authority": false
+  }
 }

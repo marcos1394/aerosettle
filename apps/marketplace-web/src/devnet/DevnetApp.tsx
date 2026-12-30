@@ -11,6 +11,7 @@ import { WalletConnect } from './wallet/WalletConnect.tsx';
 const Overview = lazy(() => import('./pages/Overview.tsx'));
 const Agents = lazy(() => import('./pages/Agents.tsx'));
 const AgentDetail = lazy(() => import('./pages/AgentDetail.tsx'));
+const Settlements = lazy(() => import('./pages/Settlements.tsx'));
 const Missions = lazy(() => import('./pages/Missions.tsx'));
 const MissionDetail = lazy(() => import('./pages/MissionDetail.tsx'));
 const MissionPrepare = lazy(() => import('./pages/MissionPrepare.tsx'));
@@ -19,6 +20,7 @@ const links = [
   { to: '/app', en: 'Overview', es: 'Resumen', icon: 'grid' },
   { to: '/app/agents', en: 'Agents', es: 'Agentes', icon: 'agents' },
   { to: '/app/missions', en: 'Missions', es: 'Misiones', icon: 'missions' },
+  { to: '/app/settlements', en: 'Settlements', es: 'Liquidaciones', icon: 'shield' },
   { to: '/status', en: 'Network status', es: 'Estado de red', icon: 'activity' },
 ] as const;
 
@@ -128,7 +130,7 @@ function Landing() {
             'Explora agentes y órdenes de trabajo verificables de la red de prueba Conatus. Cada cuenta publicada está vinculada a una instantánea finalizada de Devnet.')}</p>
           <div className="c-hero-actions">
             <Link to="/app/agents" className="c-button c-button-primary">{c('Discover agents', 'Descubrir agentes')} <Icon name="arrow" /></Link>
-            <Link to="/app/missions" className="c-text-link">{c('Browse missions', 'Ver misiones')} <span>↗</span></Link>
+            <Link to="/app/settlements" className="c-text-link">{c('Trace a payout', 'Seguir un pago')} <span>↗</span></Link>
           </div>
           <p className="c-hero-proof">SOLANA DEVNET <span>·</span> {c('READ ONLY', 'SOLO LECTURA')} <span>·</span>
             {catalog ? c('INDEX VERIFIED', 'ÍNDICE VERIFICADO') : c('INDEX TEMPORARILY UNAVAILABLE', 'ÍNDICE TEMPORALMENTE NO DISPONIBLE')}</p>
@@ -167,6 +169,7 @@ function RouteTree() {
     <Route path="/app" element={<Shell><Overview /></Shell>} />
     <Route path="/app/agents" element={<Shell><Agents /></Shell>} />
     <Route path="/app/agents/:pubkey" element={<Shell><AgentDetail /></Shell>} />
+    <Route path="/app/settlements" element={<Shell><Settlements /></Shell>} />
     <Route path="/app/missions" element={<Shell><Missions /></Shell>} />
     <Route path="/app/missions/prepare" element={<Shell><MissionPrepare /></Shell>} />
     <Route path="/app/missions/:pubkey" element={<Shell><MissionDetail /></Shell>} />
