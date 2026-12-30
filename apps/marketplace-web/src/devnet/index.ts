@@ -1,6 +1,8 @@
 import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
 import { APPROVED } from '../config/trust.ts';
 
+export const apiBase = import.meta.env?.DEV && globalThis.location?.origin === 'http://127.0.0.1:5174'
+  ? '/api' : DEVNET_MANIFEST.api_endpoint;
 export type Ready = { status: string; genesis?: string; program_id?: string;
   snapshot_sha256?: string; expires_at?: string; source?: string };
 export type Row = Record<string, unknown>;
@@ -65,7 +67,7 @@ export function validatePage(body: unknown, ready: Ready,
 }
 
 export async function fetchReady(fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<Ready> {
-  const response = await fetcher(`${DEVNET_MANIFEST.api_endpoint}/ready`,
+  const response = await fetcher(`${apiBase}/ready`,
     { cache: 'no-store', signal });
   const body = await response.json() as Ready;
   if (response.status === 503 && (body.status === 'stale' || body.status === 'unready'))
@@ -82,7 +84,7 @@ export async function fetchReady(fetcher: typeof fetch = fetch, signal?: AbortSi
 export async function fetchIndex(ready: Ready, fetcher: typeof fetch = fetch,
   signal?: AbortSignal): Promise<DevnetIndex> {
   if (ready.status !== 'ready') throw Error('INDEX_NOT_READY');
-  const base = DEVNET_MANIFEST.api_endpoint;
+  const base = apiBase;
   const load = async (kind: 'agents' | 'workorders', expected?: SnapshotProvenance) => {
     const items: Row[] = [];
     const seen = new Set<string>();
@@ -129,7 +131,7 @@ export async function fetchRecord(kind: 'agents' | 'workorders', pubkey: string,
   ready: Ready, expected: SnapshotProvenance, fetcher: typeof fetch = fetch,
   signal?: AbortSignal): Promise<Row> {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pubkey)) throw Error('INVALID_PUBKEY');
-  const response = await fetcher(`${DEVNET_MANIFEST.api_endpoint}/v1/${kind}/${pubkey}`,
+  const response = await fetcher(`${apiBase}/v1/${kind}/${pubkey}`,
     { cache: 'no-store', signal });
   if (!response.ok) throw Error(response.status === 404 ? 'ACCOUNT_NOT_FOUND' : 'INDEX_UNAVAILABLE');
   const { data } = validatePage(await response.json(), ready, expected);

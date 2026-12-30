@@ -1,0 +1,18 @@
+{
+  "genesis_hash": "6pZaCE7hxRhciHRSqnz1fwBjryak9RstkPNVGa6bfVJp",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "receipts": [
+    {
+      "scenario": "full",
+      "transaction_signature": "1tdhZEBEGJqDkKJuSFfbXzZszfkhnYD7q8bEbKzbTCJk3mzjZqhwftChzczXSfEdNn7NvaiRBSM3cNXTmdHfGx7",
+      "slot": 305,
+      "effect_id": "solana:localnet:6pZaCE7hxRhciHRSqnz1fwBjryak9RstkPNVGa6bfVJp:1tdhZEBEGJqDkKJuSFfbXzZszfkhnYD7q8bEbKzbTCJk3mzjZqhwftChzczXSfEdNn7NvaiRBSM3cNXTmdHfGx7:0:5i7suJ6XkTZHz6zvwKTaGUVkjtHL8BJ5L1evn3sT66DB:9KJNCfHagTU2DrVEyBvgrxWpRF9KrQWnQLzGvx6dYTtZ",
+      "evidence_hash": "cf98da42b8ff028699fbc95c2538afff3a56eeddfe480013e203b1d01ea9d18f",
+      "movement_id": "088128d6-b198-4117-9320-e5354cd3720c",
+      "ledger_status": "RECONCILED",
+      "provenance": "LIVE_RPC",
+      "operator_payout": 10000000,
+      "creator_refund": 0
+    }
+  ]
+}

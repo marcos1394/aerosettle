@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:devnet": "vite --mode devnet --host 127.0.0.1 --port 5174 --strictPort",
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/app/*.test.ts src/config/*.test.ts staging/*.test.mjs",
@@ -27,7 +28,7 @@
     "buffer": "6.0.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-router": "7.18.4"
+    "react-router": "7.18.7"
   },
   "devDependencies": {
     "@types/node": "22.15.30",
@@ -35,7 +36,7 @@
     "@types/react-dom": "19.1.5",
     "@vitejs/plugin-react": "4.5.2",
     "typescript": "5.8.3",
-    "vite": "6.4.5"
+    "vite": "6.4.6"
   },
   "overrides": {
     "@types/react": "19.1.6",

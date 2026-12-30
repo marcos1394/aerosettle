@@ -4,7 +4,10 @@ export type Locale = 'en' | 'es';
 const Context = createContext<{ locale: Locale; setLocale: (value: Locale) => void } | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(() => {
-    try { return localStorage.getItem('conatus.locale') === 'es' ? 'es' : 'en'; }
+    try {
+      const saved = localStorage.getItem('conatus.locale');
+      return saved === 'es' || (!saved && navigator.language.startsWith('es')) ? 'es' : 'en';
+    }
     catch { return 'en'; }
   });
   useEffect(() => {

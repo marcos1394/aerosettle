@@ -208,8 +208,11 @@ async function verify(prepared, signature) {
     tokenBalance(tx.meta.preTokenBalances || [], creatorAta.toBase58()) === undefined &&
     tokenBalance(tx.meta.preTokenBalances || [], ownerAta.toBase58()) === undefined,
     'Historical SPL minting balances differ from approved plan');
+  // Later approved Devnet tests can mint or transfer more of this test asset.
+  // The finalized transaction above proves the original 7.1 tokens; current
+  // supply is only checked for consistency, never used as historical proof.
   required(mintInfo.decimals === 6 && mintInfo.mintAuthority?.toBase58() === AUTHORITY &&
-    mintInfo.supply === TOKEN_AMOUNT && source.mint.toBase58() === MINT &&
+    mintInfo.supply >= TOKEN_AMOUNT && source.mint.toBase58() === MINT &&
     source.owner.toBase58() === creator.toBase58() &&
     destination.mint.toBase58() === MINT && destination.owner.toBase58() === owner.toBase58(),
     'On-chain SPL test accounts differ from prepared plan');
@@ -221,6 +224,7 @@ async function verify(prepared, signature) {
     ata_rent_lamports_each: prepared.ata_rent_lamports_each,
     mint_pubkey: MINT,
     minted_base_units: TOKEN_AMOUNT.toString(), creator_ata: creatorAta.toBase58(),
+    current_mint_supply_base_units: mintInfo.supply.toString(),
     agent_owner_ata: ownerAta.toBase58(), genesis_hash: GENESIS,
     verification_status: 'VERIFIED'};
 }

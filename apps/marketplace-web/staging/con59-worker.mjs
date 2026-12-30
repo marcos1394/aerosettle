@@ -2,6 +2,7 @@
 // It serves only public, read-only Devnet account snapshots; it never calls Solana RPC.
 const SNAPSHOT_JSON = __SNAPSHOT_JSON__;
 const SNAPSHOT_SHA256 = '__SNAPSHOT_SHA256__';
+const HISTORY = null; // packaged historical receipts
 const ORIGIN = 'https://conatus-devnet-staging.pages.dev';
 const GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const PROGRAM = 'CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy';
@@ -85,6 +86,12 @@ export async function handle(request, now = Date.now()) {
   if (url.href.length > 2048 || url.searchParams.size > 3 ||
       Array.from(url.searchParams.keys()).some((key) => url.searchParams.getAll(key).length !== 1))
     return response(400, { error: { code: 'INVALID_QUERY' }, provenance_status: 'UNVERIFIABLE' }, origin);
+  if (url.pathname === '/api/v1/settlements') {
+    if (url.search) return response(400, { error: { code: 'INVALID_QUERY' } }, origin);
+    // Independent, immutable receipts. No snapshot freshness or live authority implied.
+    if (!HISTORY) return response(503, { error: { code: 'NO_HISTORY' } }, origin);
+    return response(200, JSON.parse(HISTORY), origin);
+  }
   const match = url.pathname.match(/^\/api\/v1\/(network|program|agents|workorders)(?:\/([^/]+))?$/);
   if (url.pathname !== '/api/ready' && !match)
     return response(404, { error: { code: 'ROUTE_NOT_FOUND' }, provenance_status: 'UNVERIFIABLE' }, origin);

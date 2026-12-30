@@ -1,0 +1,204 @@
+.market,.devnet-premium {
+  --bg:#090b0d; --surface:#121518; --surface-raised:#1b2024; --border:#292e32;
+  --text:#f5f7f5; --muted:#9da6ac; --accent:#ceff70;
+}
+.market {background:radial-gradient(ellipse at 65% 0,#14202277,transparent 580px),var(--bg);min-height:100dvh;color:var(--text)}
+.market-bar {position:sticky;top:0;z-index:10;background:#090b0df5;border-bottom:1px solid var(--border);backdrop-filter:blur(22px)}
+.market-nav,.market-foot,.market #workspace-main {width:min(1240px,92%);margin:auto}
+.market-nav,.market-controls,.market-nav nav,.market-nav nav a,.cluster summary,.market-foot,.market-foot a,.cluster-pop>*,
+.market-heading,.market-cta,.profile-title,.profile-end,.market-warning {display:flex;align-items:center}
+.market-nav {gap:clamp(16px,3.8vw,62px);min-height:76px;justify-content:space-between}
+.market-nav .brand {font-weight:680;letter-spacing:-1.1px;font-size:24px;display:flex;align-items:center;gap:7px}
+.market-nav .brand svg,.market-nav .brand-period,.market-nav nav a.active svg,.market-foot a svg {color:var(--accent)}
+.market-nav nav {gap:6px;flex:1}
+.market-nav nav a {gap:8px;color:var(--muted);font-size:14px;font-weight:530;padding:9px 14px;border-radius:12px}
+.market-nav nav a.active,.market-nav nav a:hover {background:#ffffff0c;color:var(--text)}
+.market-nav nav svg {width:17px}
+.market-controls {gap:12px}
+.market button,.market .button,.market-cta {border-radius:12px;transition:background-color .2s}
+.market .devnet-wallet-trigger,.market-cta,.market .button.primary,.market button.market-cta {background:var(--accent);color:#161c0c;border:0;padding:0 19px;min-height:44px;border-radius:24px;justify-content:center;font-weight:650;gap:9px}
+.market .devnet-wallet-trigger:hover,.market .market-cta:hover,.market .button.primary:hover {color:#101411;background:#e1ffa1}
+.cluster {position:relative;font-size:13px;color:#f7f8fa;line-height:1.4}
+.cluster summary,.market .devnet-language-select select {cursor:pointer;border-radius:24px;min-height:40px;background:transparent;border:1px solid #ffffff24;gap:8px;list-style:none;padding:0 13px;white-space:nowrap}
+.cluster summary::-webkit-details-marker {display:none}
+.cluster summary span {font-size:18px;line-height:1;color:#acb5b8;transform:translateY(-3px)}
+.cluster-pop {position:absolute;z-index:12;top:calc(100% + 12px);right:0;padding:14px;background:#181c20;border:1px solid #ffffff21;box-shadow:0 20px 64px #0009;border-radius:18px;width:min(260px,88vw)}
+.cluster-pop>* {justify-content:space-between;padding:10px 8px;gap:10px}
+.cluster-pop button {width:100%;background:none;border:none}
+.cluster-pop p {font-size:12px;margin:0;color:var(--muted)}
+.cluster-pop b,.cluster-pop a {color:var(--accent)}
+.market #workspace-main {padding:44px 0 80px;min-height:calc(100vh - 170px);outline:none}
+.market .page-header {margin:0 0 28px;padding:0}
+.market .page-header h1 {font-size:clamp(32px,3.6vw,50px);font-weight:560;line-height:1.12;letter-spacing:-.05em;margin:0 0 9px}
+.market .page-header p {margin:0;color:var(--muted);font-size:15px}
+.market-foot,.market-heading,.profile-title,.profile-end {justify-content:space-between;gap:12px}
+.market-foot {padding:24px 0;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+.market-foot a {gap:8px}
+.market-heading {margin-bottom:30px}
+.market-heading .page-header {margin:0}
+.market-heading .market-cta {flex:none}
+.market-warning {margin:18px 0;gap:14px;flex-wrap:wrap;color:var(--muted)}
+.market-warning a,.lookup summary,.market summary:hover {color:var(--accent)}
+.market summary {cursor:pointer;font-weight:550}
+.lookup {margin:-12px 0 24px;font-size:13px}
+.filter-tools {display:grid;grid-template-columns:2fr repeat(3,1fr);gap:12px}
+.filter-tools label,.market .con56-create-form label {font-size:12px;font-weight:550;display:grid;gap:7px;min-width:0;color:var(--muted)}
+.filter-tools :is(input,select),.market .con56-create-form :is(input,textarea,select) {font:400 14px var(--font);border:1px solid var(--border);background:#14171a;border-radius:12px;min-height:46px;width:100%;padding:12px 14px;color:var(--text);min-width:0}
+.filter-tools :is(input,select):focus,.market .con56-create-form :focus {outline:1px solid var(--accent)}
+.market .devnet-results-bar {margin:20px 0 14px;font-size:14px}
+.market .devnet-view-switch {border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
+.market .devnet-view-switch button {background:none;border:0;font-size:12px;min-height:32px;color:var(--muted);display:flex;align-items:center;gap:7px;border-radius:9px}
+.market .devnet-view-switch button[aria-pressed=true] {background:#2b3035;color:white}
+.market .devnet-view-switch svg {width:16px;height:16px}
+.market-cards {display:grid;gap:20px}
+.market-cards.grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.profile,.market .panel {background:var(--surface);border:1px solid var(--border);border-radius:21px;box-shadow:none;min-width:0}
+.profile {display:flex;flex-direction:column;overflow:hidden;transition:border-color .22s,background-color .22s}
+.profile:hover {border-color:#707881;background:#181c20;color:inherit}
+.identity-art {width:100%;display:block;aspect-ratio:320/140;transition:transform .3s}
+.profile:hover .identity-art {transform:scale(1.025)}
+.profile-body {display:flex;flex-direction:column;gap:12px;padding:22px;flex:1}
+.profile-body h2 {font-size:22px;letter-spacing:-.045em;font-weight:590;margin:0}
+.profile-body p,.profile-body .devnet-address {font-size:13px;margin:0;color:var(--muted)}
+.profile-body p code {margin-left:4px;color:#dde2df}
+.record-status {display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#b8c2cb}
+.record-status[data-state=Active],.record-status[data-state=Open] {color:#7ae0af}
+.record-status[data-state=Settled] {color:#b8a2ff}
+.record-status:before {content:'';height:6px;width:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.market .devnet-capability {font-size:12px;background:#ffffff08;color:#d3dadb;padding:4px 11px}
+.profile-body .devnet-capabilities {margin:5px 0 9px}
+.profile-end {padding-top:16px;border-top:1px solid var(--border);margin-top:auto;color:var(--accent)}
+.market-cards.list {gap:10px}
+.list .profile,.list .profile-body {flex-direction:row;align-items:center}
+.list .profile-body {justify-content:space-between}
+.list .identity-art {width:106px;height:90px}
+.list .profile-end {border:0;margin:0;padding:0}
+.market .devnet-pagination {margin-top:32px;color:var(--muted)}
+.market .devnet-pagination button {border-radius:25px}
+.market .devnet-proof-badge {font:500 12px var(--font);border:none;padding:6px 10px}
+.market .devnet-detail-panel h2 {letter-spacing:-.04em}
+.market details.data-sheet {padding:16px 0;border-top:1px solid var(--border);margin-top:16px;color:var(--muted)}
+.market .devnet-detail-grid,.market dl {color:var(--text)}
+.market .devnet-detail-grid small {letter-spacing:.05em;font-size:11px}
+.market .devnet-detail-grid code {font-size:13px}
+.market .devnet-inline-actions {margin-top:20px}
+.market .con56-create-form {gap:20px}
+.market .con56-create-form textarea {min-height:120px;line-height:1.65}
+.market .con56-create-form .split-controls {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.market .con56-create-form details[open] summary {margin-bottom:12px}
+.market .con56-create-form details label {margin-bottom:10px}
+.market .con56-create-form button {min-height:46px}
+.market .compose {max-width:840px;margin:auto}
+.market .compose .con56-review {padding:clamp(20px,3.6vw,38px)}
+.market .compose .con56-review h2 {font-size:21px;letter-spacing:-.03em}
+.market .compose code,.market .compose p {overflow-wrap:anywhere}
+.market .compose .wallet-helper {display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.market .compose .wallet-helper p {margin:0}
+@media(max-width:1160px){
+  .market-nav {gap:14px}.market-nav nav a {padding:8px;font-size:13px}.market-nav nav svg {display:none}
+  .market-controls {gap:7px}.market-nav .brand{font-size:21px}
+  .list .profile-body {flex-wrap:wrap}
+}
+@media(max-width:960px){
+  .market-nav {flex-wrap:wrap;gap:8px;padding-top:14px}
+  .market-nav nav {order:3;flex-basis:100%;justify-content:center;gap:18px;padding:5px 0 10px}
+  .market-nav nav svg {display:block}
+  .market-cards.grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filter-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .market #workspace-main {padding-top:30px}
+  .cluster-pop {right:-78px}
+}
+@media(max-width:680px){
+  .market-nav,.market-foot,.market #workspace-main {width:92%}
+  .market-nav nav {gap:0;justify-content:space-between}
+  .market-nav nav a {font-size:12px;padding:7px 5px}
+  .market-nav nav svg {display:none}
+  .market-nav .brand span {display:none}
+  .market-nav .brand svg {width:34px;height:34px}
+  .market-controls {gap:6px}
+  .market .devnet-wallet-trigger,.market-cta,.market .devnet-language-select select,.cluster summary {font-size:12px;min-height:38px;height:38px;padding:0 10px;gap:5px}
+  .market .devnet-wallet-trigger {max-width:130px}
+  .market .devnet-language-select select {width:51px;padding:0 4px}
+  .market .cluster-pop {left:-42px;right:auto}
+  .devnet-premium .cluster-pop {right:-46px;left:auto}
+  .devnet-premium .c-nav .public-actions {gap:6px}
+  .devnet-premium .c-nav .c-button-small {display:none}
+  .market .market-heading {flex-wrap:wrap;gap:16px;margin-bottom:20px}
+  .market .page-header p {font-size:14px}
+  .market-cards.grid {grid-template-columns:1fr}
+  .profile-body {padding:18px}
+  .list .identity-art {width:68px;height:92px}
+  .list .profile-body {padding:12px;gap:4px;display:grid;min-width:0}
+  .list .profile-title h2 {font-size:16px}
+  .list .profile-end code {font-size:11px}
+  .list .profile-body .devnet-capabilities {display:none}
+  .market .con56-create-form .split-controls {grid-template-columns:1fr}
+}
+.market .back-link {display:inline-block;color:var(--muted);margin-bottom:20px}
+.market .choice-tags {display:flex;flex-wrap:wrap;gap:6px}
+.market .choice-tags button {min-height:34px;padding:6px 12px;font-size:12px;border-radius:8px;color:var(--muted)}
+.market .choice-tags button[aria-pressed=true] {background:#ceff7012;color:var(--accent);border-color:#ceff7050}
+.market .compose summary {font-weight:450;color:#d8dedf}
+.market .compose small {color:var(--muted)}
+.market .market-hero {background:linear-gradient(85deg,#101612 37%,#101612b3 51%,transparent 75%),url('/images/conatus-physical-ai.jpg') right 26% / 65% auto no-repeat,#101612;border-radius:24px;padding:clamp(28px,4vw,58px);border:1px solid #ffffff18}
+.market-hero h1 {font-size:clamp(42px,5.5vw,78px);font-weight:520;line-height:1.02;letter-spacing:-.035em;margin:0 0 28px}
+.market-hero h1 span,.activity-row>svg:not(.identity-art),.market-stats svg {color:var(--accent)}
+.market-hero .button {display:inline-flex;align-items:center;min-height:44px;border-radius:26px}
+.market-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0}
+.market-stats a,.activity-row {display:flex;align-items:center;gap:14px}
+.market-stats a {padding:20px 24px;border:1px solid var(--border);background:var(--surface);border-radius:20px;font-size:15px}
+.market-stats b {margin-left:auto;font-size:28px;font-weight:540}
+.activity-row {padding:12px 0;border-bottom:1px solid var(--border)}
+.activity-row:last-child {border:none}
+.activity-row .identity-art {width:40px;height:40px;border-radius:50%}
+.activity-row .record-status {margin-left:auto}
+.activity-row>svg:not(.identity-art) {width:40px;height:40px;padding:9px;border-radius:50%;background:#ffffff08}
+.market .devnet-panel-head h2 {font-size:22px;font-weight:530;letter-spacing:-.03em;margin:0 0 12px}
+.market .devnet-panel-head a {margin-bottom:12px}
+.market .devnet-panel-head {margin:0}
+.market .detail-banner {display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-bottom:26px}
+.market .detail-banner h1 {font-size:clamp(26px,3.4vw,40px);letter-spacing:-.05em;margin:0}
+.market .detail-banner .identity-art {height:82px;width:82px;border-radius:50%}
+.market .detail-banner .devnet-address {color:var(--muted);font-size:13px}
+.market .devnet-workspace-page>.panel+.panel,.market .panel+.devnet-workspace-page {margin-top:24px}
+.market .receipt-amounts strong {font-weight:550}
+.market .receipt-picker {margin-bottom:22px}
+.market .receipt-picker a {font-size:13px}
+.market .receipt-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.market .receipt-steps a {font-size:13px;text-transform:capitalize}
+.market .receipt-steps code {color:var(--accent)}
+@media(max-width:850px) {
+  .market-stats a {padding:16px;flex-direction:column;align-items:flex-start;gap:6px;font-size:12px}
+  .market-stats b {margin-left:0}
+  .market-stats {gap:8px}
+  .market .devnet-preview-grid,.market .receipt-steps {grid-template-columns:1fr}
+  .market .market-hero {background-size:cover,cover;background-position:center; background-image:linear-gradient(85deg,#101612ea 15%,#10161244),url('/images/conatus-physical-ai.jpg')}
+}
+.devnet-premium .c-hero h1 {letter-spacing:-.045em}
+.market .filter-tools select {appearance:auto;cursor:pointer}
+.market .receipt-steps a {text-transform:none}
+.market .receipt-steps strong {font-weight:550}
+.market .receipt-steps span {font-size:12px}
+.market .receipt-steps code {white-space:nowrap}
+@media(max-width:680px) {
+  .market .receipt-picker {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:6px}
+  .market .receipt-picker a {flex:none}
+  .market .receipt-amounts {grid-template-columns:1fr 1fr;gap:8px}
+  .market .receipt-amounts div {font-size:12px;padding:12px}
+  .market .receipt-amounts div:last-child {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+  .market .receipt-amounts strong {font-size:24px}
+  .market .filter-tools {grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .market .filter-tools label:first-child {grid-column:1/-1}
+  .market .filter-tools select {font-size:12px;padding:8px}
+  .market .market-hero {background-position:center 30%}
+  .market .market-hero .button {min-height:38px;font-size:12px}
+  .market-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .market-stats a {padding:11px;overflow-wrap:anywhere}
+  .market-stats b {margin-top:auto}
+}
+@media(max-width:365px) {
+  .market-nav {gap:4px}
+  .market-controls {gap:3px}
+  .market-controls .cluster svg {display:none}
+  .market-nav nav a {font-size:11px;padding:6px 4px}
+}

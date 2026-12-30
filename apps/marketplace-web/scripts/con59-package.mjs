@@ -1,3 +1,4 @@
+import { history } from './settlements.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -37,7 +38,10 @@ export function inspectSnapshot(raw) {
     agent_count: meta.agent_count, work_order_count: meta.work_order_count };
 }
 
+const archiveLine = () => 'const HISTORY = ' + JSON.stringify(history()) + ';';
+
 export function inspectWorker(worker) {
+  assert.ok(worker.split('\n').includes(archiveLine()), 'SETTLEMENT_ARCHIVE_CHANGED');
   const match = worker.match(/const SNAPSHOT_JSON = ("[^\n]*");\nconst SNAPSHOT_SHA256 = '([a-f0-9]{64})';/);
   assert.ok(match, 'SNAPSHOT_WORKER_INVALID');
   const raw = JSON.parse(match[1]);
@@ -51,14 +55,20 @@ export function packageSnapshot(folder, snapshotFile) {
   const raw = readFileSync(snapshotFile, 'utf8');
   const inspection = inspectSnapshot(raw);
   assert.ok(Date.now() < Date.parse(inspection.expires_at), 'SNAPSHOT_ALREADY_EXPIRED');
-  const template = readFileSync(new URL('../staging/con59-worker.mjs', import.meta.url), 'utf8');
-  const worker = template.replaceAll('__SNAPSHOT_JSON__', JSON.stringify(raw))
-    .replaceAll('__SNAPSHOT_SHA256__', inspection.snapshot_sha256);
+  const worker = renderWorker(raw);
   assert.deepEqual(inspectWorker(worker), inspection);
   writeFileSync(join(root, '_worker.js'), worker);
   writeFileSync(join(root, '_routes.json'), JSON.stringify({ version: 1,
     include: ['/api/*'], exclude: [] }) + '\n');
   return inspection;
+}
+
+export function renderWorker(raw) {
+  const inspection = inspectSnapshot(raw);
+  const template = readFileSync(new URL('../staging/con59-worker.mjs', import.meta.url), 'utf8');
+  return template.replace('__SNAPSHOT_JSON__', () => JSON.stringify(raw))
+    .replace('__SNAPSHOT_SHA256__', inspection.snapshot_sha256)
+    .replace('const HISTORY = null; // packaged historical receipts', archiveLine);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {

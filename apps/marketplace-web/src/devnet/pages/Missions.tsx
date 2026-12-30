@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useCopy } from '../i18n.tsx';
 import { Icon, PageHeader } from '../ui.tsx';
 import { useDevnetData } from '../DevnetDataProvider.tsx';
 import { CAPABILITY_NAMES, filterWorkOrders } from '../catalog.ts';
-import { Address, CapabilityChips, CatalogNotice, EmptyResults, ProofBadge, SourceLegend } from './common.tsx';
+import { Address, CapabilityChips, CatalogNotice, EmptyResults, RecordStatus, statusName } from './common.tsx';
 
 const PAGE_SIZE = 6;
 export default function Missions() {
   const c = useCopy();
+  const navigate = useNavigate();
   const { catalog } = useDevnetData();
   const [search, setSearch] = useState('');
+  const [directAddress, setDirectAddress] = useState('');
   const [status, setStatus] = useState('');
   const [capability, setCapability] = useState('');
   const [sort, setSort] = useState('address');
@@ -22,21 +24,33 @@ export default function Missions() {
   const current = Math.min(page, maxPage);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return <div className="devnet-workspace-page">
-    <PageHeader eyebrow={c('MARKET / WORKORDERS', 'MERCADO / ÓRDENES')}
-      title={c('Mission marketplace', 'Mercado de misiones')}
-      description={c('On-chain WorkOrders indexed from Devnet. Creation, funding, claiming and settlement remain disabled.',
-        'WorkOrders on-chain indexadas desde Devnet. Crear, financiar, reclamar y liquidar permanecen deshabilitados.')} />
+    <div className="market-heading"><PageHeader title={c('Missions', 'Misiones')}
+      description={c('Track assignments from creation to settlement.', 'Sigue el trabajo desde la creación hasta la liquidación.')} />
+      <Link className="market-cta" to="/app/missions/prepare">＋ {c('New mission', 'Nueva misión')}</Link>
+    </div>
     <CatalogNotice />
-    <SourceLegend />
+    <details className="lookup"><summary>{c('Look up an unlisted mission', 'Consultar una misión fuera del catálogo')}</summary>
+    <form className="con56-direct-lookup" onSubmit={(event) => {
+      event.preventDefault();
+      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(directAddress.trim()))
+        navigate(`/app/missions/${directAddress.trim()}`);
+    }}>
+      <label>{c('Mission address', 'Dirección de misión')}
+        <input value={directAddress} onChange={(event) => setDirectAddress(event.target.value)}
+          placeholder={c('WorkOrder public key', 'Clave pública de WorkOrder')} /></label>
+      <button type="submit" disabled={!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(directAddress.trim())}>
+        {c('Open mission', 'Abrir misión')}</button>
+    </form>
+    </details>
     {catalog && <>
-      <div className="missions-toolbar">
-        <label>{c('Search verified fields', 'Buscar campos verificados')}<input value={search}
+      <div className="filter-tools">
+        <label>{c('Search', 'Buscar')}<input value={search}
           onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={c('Address, ID or creator', 'Dirección, ID o creador')} /></label>
         <label>{c('Status', 'Estado')}<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
           <option value="">{c('All statuses', 'Todos los estados')}</option>
-          {['Draft', 'Open', 'Claimed', 'Submitted', 'Verified', 'Settled', 'Cancelled', 'Expired'].map((value) => <option key={value}>{value}</option>)}
+          {['Draft', 'Open', 'Claimed', 'Submitted', 'Verified', 'Settled', 'Cancelled', 'Expired'].map((value) => <option key={value} value={value}>{statusName(value, c)}</option>)}
         </select></label>
-        <label>{c('Required capability', 'Capacidad requerida')}<select value={capability} onChange={(event) => { setCapability(event.target.value); setPage(1); }}>
+        <label>{c('Capability', 'Capacidad')}<select value={capability} onChange={(event) => { setCapability(event.target.value); setPage(1); }}>
           <option value="">{c('All capabilities', 'Todas las capacidades')}</option>
           {CAPABILITY_NAMES.map(([en, es], index) => <option value={String(index)} key={en}>{c(en, es)}</option>)}
         </select></label>
@@ -44,20 +58,20 @@ export default function Missions() {
           <option value="address">{c('Address A–Z', 'Dirección A–Z')}</option><option value="address-desc">{c('Address Z–A', 'Dirección Z–A')}</option>
           <option value="status">{c('Status', 'Estado')}</option><option value="deadline">{c('Deadline', 'Fecha límite')}</option>
         </select></label>
-      </div><div className="devnet-results-bar"><span>{filtered.length} WorkOrders · ONCHAIN_VERIFIED</span>
+      </div><div className="devnet-results-bar"><span>{filtered.length} {c('missions', 'misiones')}</span>
         <div className="devnet-view-switch" role="group" aria-label={c('View mode', 'Modo de vista')}>
           <button aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Icon name="grid" /> {c('Grid', 'Cuadrícula')}</button>
           <button aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="list" /> {c('List', 'Lista')}</button></div></div>
-      {visible.length ? <div className={view === 'grid' ? 'mission-cards-grid' : 'devnet-list-grid'}>
-        {visible.map((order) => <article className="mission-card" key={order.work_order_account}>
-          <div className="mission-card-top"><span className="mission-cat-pill"><Icon name="missions" /> WorkOrder</span><ProofBadge /></div>
-          <div className="mission-card-body"><p className="eyebrow">{order.status.toUpperCase()} / SOLANA DEVNET</p>
-            <h2 className="mission-card-title"><Address value={order.work_order_account} /></h2>
-            <p>{c('Creator', 'Creador')}: <Address value={order.creator} /></p>
-            <CapabilityChips mask={order.required_capabilities} /></div>
-          <div className="card-link"><span>{c('Test mint · amount not indexed', 'Mint de prueba · importe no indexado')}</span>
-            <Link to={`/app/missions/${order.work_order_account}`}>{c('View WorkOrder', 'Ver orden')} <Icon name="arrow" /></Link></div>
-        </article>)}
+      {visible.length ? <div className={'market-cards ' + view}>
+        {visible.map(order => <Link className="profile" key={order.work_order_account} to={'/app/missions/' + order.work_order_account}>
+          <div className="profile-body">
+            <div className="profile-title"><h2>{c('Mission', 'Misión')} {order.work_order_account.slice(0,5)}</h2>
+              <RecordStatus value={order.status} /></div>
+            <p>{c('Creator', 'Creador')} <Address value={order.creator} /></p>
+            <CapabilityChips mask={order.required_capabilities} />
+            <div className="profile-end"><Address value={order.work_order_account}/><Icon name="arrow"/></div>
+          </div>
+        </Link>)}
       </div> : <EmptyResults />}
       <nav className="devnet-pagination" aria-label={c('Mission pages', 'Páginas de misiones')}>
         <button disabled={current <= 1} onClick={() => setPage(current - 1)}>{c('Previous', 'Anterior')}</button>

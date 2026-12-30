@@ -1,21 +1,36 @@
 {
   "status": "PENDING_REAL_WALLET_E2E",
-  "inspection_utc": "2026-11-28T00:23:30Z",
-  "environment": "owner Mac, Chrome with Phantom; no wallet connection or account access",
+  "environment": "owner Mac, isolated Chrome profile, official Phantom and Solflare extensions, new unfunded test accounts",
+  "evidence_class": "OWNER_REPORTED_MANUAL_SMOKE",
+  "observed_at_local": "2026-11-28 17:46-17:47 America/Mazatlan",
   "phantom": {
     "installed_package_version": "26.43.0",
-    "static_solana_bundle_contains_required_feature_names": true,
-    "runtime_wallet_standard_advertisement": "SUPPORTED_IN_LOCAL_APP_WITHOUT_CONNECTING",
-    "runtime_evidence": "Phantom appeared as a supported Connect with consent option on the local Devnet page; the app requires all three lifecycle methods, Wallet Standard 1.0 and solana:devnet before enabling that option",
-    "connect_disconnect_reconnect_reject_account_network_flows": "PENDING_REAL_WALLET_E2E"
+    "connect": "OWNER_REPORTED_PASS",
+    "disconnect": "OWNER_REPORTED_PASS",
+    "manual_reconnect": "OWNER_REPORTED_PASS",
+    "connected_ui_screenshot": "OBSERVED_WITH_NETWORK_UNVERIFIED",
+    "consent_rejection": "PENDING_REAL_WALLET_E2E",
+    "account_change": "PENDING_REAL_WALLET_E2E",
+    "network_change": "PENDING_REAL_WALLET_E2E"
   },
   "solflare": {
-    "installed_in_inspected_chrome_profile": false,
-    "runtime_wallet_standard_advertisement": "PENDING_REAL_WALLET_E2E",
-    "connect_disconnect_reconnect_reject_account_network_flows": "PENDING_REAL_WALLET_E2E"
+    "installed_package_version": "2.44.2",
+    "connect": "OWNER_REPORTED_PASS",
+    "disconnect": "OWNER_REPORTED_PASS",
+    "manual_reconnect": "OWNER_REPORTED_PASS",
+    "connected_ui_screenshot": "OBSERVED_WITH_NETWORK_UNVERIFIED",
+    "consent_rejection": "PENDING_REAL_WALLET_E2E",
+    "account_change": "PENDING_REAL_WALLET_E2E",
+    "network_change": "PENDING_REAL_WALLET_E2E",
+    "direct_feature_inspection": "PENDING_REAL_WALLET_E2E"
   },
-  "test_wallets_created": false,
-  "wallet_account_data_accessed": false,
+  "screenshot_sha256": [
+    "47c4b64a210284edccf60b053ee88f4803432bbd84419a86383a048cefa507de",
+    "d5f42b4798605f903384c460d79d10008b3674ad55468d7161bc79853e4f310c"
+  ],
+  "screenshots_published": false,
+  "screenshot_note": "Original images include complete test addresses and desktop context; only hashes are recorded here. Screenshots show connected state, not disconnect/reconnect transitions.",
+  "private_keys_or_seeds_recorded": false,
   "transactions_or_signatures_requested": false,
   "procedure": "apps/marketplace-web/CON-54.md#real-extension-interoperability-gate"
 }

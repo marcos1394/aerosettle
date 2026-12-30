@@ -1,0 +1,22 @@
+{
+  "issue": "CON-56",
+  "test": "CON-36 historical matrix replay after additional approved test minting",
+  "observed_at_utc": "2026-12-09T18:55:14.816389+00:00",
+  "rpc": "https://api.devnet.solana.com",
+  "result": "PASS_LIVE_RPC",
+  "no_transactions_sent": true,
+  "network": "solana:devnet",
+  "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "mint": "HpfaV9oRuTN1b3ktDKvJoWqUWFZ1o9VFmhejxxqQ1vyh",
+  "scenario_count": 8,
+  "settlement_count": 7,
+  "economic_movement_count": 7,
+  "rejected_transaction_count": 4,
+  "mint_supply_base_units": 7100000,
+  "current_mint_supply_base_units": 8200000,
+  "sqlite_restart_idempotent": true,
+  "concurrent_retry_idempotent": true,
+  "provenance": "LIVE_RPC",
+  "receipt_count": 7
+}

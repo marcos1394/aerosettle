@@ -1,0 +1,152 @@
+{
+  "environment": "isolated-localnet",
+  "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "scenarios": [
+    {
+      "scenario": "full",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:19099",
+      "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "3djady2vT5HCFs9z77SjhN1H3xTCpJA33DKYHxVGXhG9Sp7Wh6fbpghRFXxwSq64BzBsBzRCGPUz32sd7q5ag3AL",
+      "slot": 306,
+      "block_time": 1796087305,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "7zK52acUdcE619nvoCoEYyhJURwyZiXbvsVAJdnhaerc",
+      "agent_account": "6mTAsviCzx1kLZTCBrGYumkfRH7SvLLfmM8SbM1QKdf9",
+      "escrow_vault": "9xyDvXZkaYXYYs7PyTSRCH6e1oAnkv5ECq6xLhu9bdG3",
+      "mint": "GJCB3EhaMauZnnfqXZdjoC2vgs8dd2KZgNNo3yj2kV1Y",
+      "creator": "3G68TTGVU1WvoSrW1JwNJsW11AMCVkvsSb81JzEyLD46",
+      "settlement_beneficiary": "6E2ojhGzQLzhjG8X9RtQw4nGAQBYzDQ64DTjN8Eh4Gza",
+      "operator_token_account": "5TADGQs3sZ2FshyWwPnstNjSNs9XAxChSvBVnwSwUGgD",
+      "creator_refund_token_account": "2EvN6wP246eLhFVEJCXuR7pZ5Sh3iFa7c1SwjGDQMJtG",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "0"
+      },
+      "expected_payout": "10000000",
+      "creator_refund": "0"
+    },
+    {
+      "scenario": "zero",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:19099",
+      "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "2athzYf4jatUJVpKUzzfuCnoBNdkAMarsqSY9jJsUDwRHkGbiNpMTCVuWsnDVLLHdWLTbHfPZcW9AE1pJXxkp8Rn",
+      "slot": 572,
+      "block_time": 1796087435,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "DD1ttpibDstMaVy5v2VkcAMJHBS8VWBYYNfAH8gDiAzb",
+      "agent_account": "BhCLSGUD5qTG7RLf6pjn8YvcyYemddsvWRrFP9JvMzuR",
+      "escrow_vault": "Bb7VR1BXuXWcvG78SNo78APtDfPhEY1dAax7DsJcbPbz",
+      "mint": "GJCB3EhaMauZnnfqXZdjoC2vgs8dd2KZgNNo3yj2kV1Y",
+      "creator": "3G68TTGVU1WvoSrW1JwNJsW11AMCVkvsSb81JzEyLD46",
+      "settlement_beneficiary": "3kCuFaDACVxj8frFoR2hb9MSZXzzZmESZxDQryALsyrC",
+      "operator_token_account": "5GTGvQZFz29iS9CzYGujTspKUABYNBWymd8PpFJ3TkdZ",
+      "creator_refund_token_account": "A4H8VrqgeqAAFR7dBfvXydJU7hsptXMkr8ysbXnQKt2x",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "0",
+        "refund": "10000000"
+      },
+      "expected_payout": "0",
+      "creator_refund": "10000000"
+    },
+    {
+      "scenario": "proportional",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:19099",
+      "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "pQJfCNQaTqqqE4ywuQHHrrcyJh4AbvTvr2yS58sP1RZftozsCiN9HTXntcbp3xuZGSN2y3SqmEhqCRP3iz9QEYu",
+      "slot": 837,
+      "block_time": 1796087557,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "9S5Yt6epVhkyfyruq18MH4hzwYQqR3wknvvdZ6ejWJP9",
+      "agent_account": "4LZXpqCYiuuVbYjSZ8cz67kb6kKy24qt6naFDRmeCvGU",
+      "escrow_vault": "EAPHKHtbgbq6n6W9Ff6i3qUjN4BaeWj5tmNLHuvBoN3S",
+      "mint": "GJCB3EhaMauZnnfqXZdjoC2vgs8dd2KZgNNo3yj2kV1Y",
+      "creator": "3G68TTGVU1WvoSrW1JwNJsW11AMCVkvsSb81JzEyLD46",
+      "settlement_beneficiary": "BKNpMckxtDQHmkA6igPCopY9GWsfCoNZhK133Kd9Rr74",
+      "operator_token_account": "21nZHpiQ5gBa8Lwj6qf6vAPTQ3LJDWsXvdWpLtL3DVgL",
+      "creator_refund_token_account": "4zrUqyF7DSWR5Fa9ZH7pHqYvFmNp81KZWxtuUNpUtVhH",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "6000000",
+        "refund": "4000000"
+      },
+      "expected_payout": "6000000",
+      "creator_refund": "4000000"
+    },
+    {
+      "scenario": "invalid_shared",
+      "result": "ANCHOR_REJECTED",
+      "anchor_error_code": "SettlementInvalidCreatorRefund",
+      "work_order_pda": "H4sbcKfjrQFSmm3N8U2YcqfQcxMbvQcPLH2NgXHAetHg",
+      "escrow_vault": "9FRRkSACLKZFKFW8WZWkipm7tMT8qujqhnNC8xkucK3i",
+      "mint": "GJCB3EhaMauZnnfqXZdjoC2vgs8dd2KZgNNo3yj2kV1Y",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      }
+    },
+    {
+      "scenario": "valid_shared",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:19099",
+      "genesis_hash": "3nix9iTGp9KzqWaDshB8pwkrtWXsKhddi7o37BqBmky2",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "imHDJcGX6PPAHVa4YP7fNGUqn7C8F1xyWAWEn2jLQeKRgJuYn6keTCt2xG9MYvBQTPW5rEYvVqw3Ax6oHJFFYzS",
+      "slot": 1298,
+      "block_time": 1796087730,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "8J8w8G3VQQxXRHk9hHVrxxSHFo4RAUBodHbioguTw53J",
+      "agent_account": "79BEiLRhQ2j3zXHArVoCA3mUbTQVGUL6AcPTZKTYLs4P",
+      "escrow_vault": "G7pZvgBZgFhz6shjNbMwaaP7TXGCnyC9ucVJqk4ok3K5",
+      "mint": "GJCB3EhaMauZnnfqXZdjoC2vgs8dd2KZgNNo3yj2kV1Y",
+      "creator": "3G68TTGVU1WvoSrW1JwNJsW11AMCVkvsSb81JzEyLD46",
+      "settlement_beneficiary": "3G68TTGVU1WvoSrW1JwNJsW11AMCVkvsSb81JzEyLD46",
+      "operator_token_account": "7qMhPz3VwqbNDktY26HF7ePmVMUNsaDfo4LXQr15zStK",
+      "creator_refund_token_account": "7qMhPz3VwqbNDktY26HF7ePmVMUNsaDfo4LXQr15zStK",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "10000000"
+      },
+      "expected_payout": "6000000",
+      "creator_refund": "4000000"
+    }
+  ]
+}

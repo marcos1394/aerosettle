@@ -262,9 +262,11 @@ class OrganizationTests(unittest.TestCase):
         self.assertEqual(self.store.read(ORG, WALLETS[0])["organization"]["organization_status"], "ACTIVE")
 
     def test_suspended_inviter_cannot_activate_pending_membership(self):
+        # Anchor the delegation window before the invitation. Crossing a wall-clock
+        # second between signing and acceptance must not outlive the membership.
+        now = int(time.time())
         first = self.invite_human(1, "ADMIN")
         self.change("ACCEPT_HUMAN", 1, "INVITATION", first)
-        now = int(time.time())
         self.change("CREATE_DELEGATION", target_type="DELEGATION", target_id="del_"+"e"*32,
             payload={"delegate_pubkey": WALLETS[1], "permission": "members.invite",
                      "resource_scope": "organization", "valid_from": now, "expires_at": now+1000})

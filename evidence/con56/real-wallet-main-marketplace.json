@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "evidence_source": "OWNER_REPORTED_MANUAL_TEST",
+  "test_date_local": "2026-12-04",
+  "origin": "http://127.0.0.1:5173/app/missions/prepare",
+  "application": "ACTUAL_MARKETPLACE_FRONTEND_LOCAL_DEV",
+  "test_type": "EXACT_CREATE_MESSAGE_SIGN_ONLY_NO_BROADCAST",
+  "network_requested": "solana:devnet",
+  "wallet_active_network_attestation": "NETWORK_UNVERIFIED",
+  "phantom": {
+    "public_test_account": "Cb6bzg8x8CeJUQmMQ42UvqGuvcXG4iLxvcqApfh51scv",
+    "owner_reported_result": "EXACT_SIGNATURE_VERIFIED_AND_DISCARDED"
+  },
+  "solflare": {
+    "public_test_account": "GdkPB1etGQZUFTseDJz1Z3ErowbR7iWzGijCBFSyJtLS",
+    "owner_reported_result": "EXACT_SIGNATURE_VERIFIED_AND_DISCARDED",
+    "scope_note": "Interoperability proof only. Solflare is the planned agent signer, not an approved WorkOrder creator. No CREATE transaction was submitted."
+  },
+  "signed_bytes_stored": false,
+  "transaction_submitted": false,
+  "workorder_created": false,
+  "screenshots_available": false,
+  "remaining_real_wallet_matrix": [
+    "consent rejection",
+    "account change during pending signature",
+    "network change during pending signature",
+    "agent-role CLAIM/SUBMIT signing",
+    "browser refresh and retry recovery"
+  ],
+  "acceptance_status": "SIGN_ONLY_INTEROPERABILITY_REPORTED_NOT_FULL_WORKORDER_E2E"
+}

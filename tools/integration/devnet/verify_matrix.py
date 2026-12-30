@@ -238,7 +238,12 @@ def verify_matrix(db_path: Path, output_path: Path) -> dict:
     assert all(rpc.get_token_account_balance(scenario["escrow_vault"]) == 0
                for scenario, _ in rows)
     supply = rpc._call("getTokenSupply", [MINT, {"commitment": "finalized"}])
-    assert supply["value"]["amount"] == "7100000"
+    # Later, separately approved Devnet test minting can increase total supply.
+    # The original cohort remains proven by finalized settlement transactions
+    # and its unchanged destination balances above; never infer it from today's
+    # global mint supply alone.
+    current_supply = int(supply["value"]["amount"])
+    assert current_supply >= 7_100_000
     assert supply["value"]["decimals"] == 6
     result = {"network": "solana:devnet", "genesis_hash": GENESIS,
               "program_id": PROGRAM, "mint": MINT,
@@ -249,6 +254,7 @@ def verify_matrix(db_path: Path, output_path: Path) -> dict:
               "operator_final_base_units": operator_final,
               "zero_escrow_vault_count": 7,
               "mint_supply_base_units": 7_100_000,
+              "current_mint_supply_base_units": current_supply,
               "sqlite_restart_idempotent": True,
               "concurrent_retry_idempotent": True,
               "receipts": receipts}

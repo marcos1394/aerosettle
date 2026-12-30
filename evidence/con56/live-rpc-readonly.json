@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "issue": "CON-56",
+  "observed_at_utc": "2026-11-30T23:32:33Z",
+  "source": "https://api.devnet.solana.com",
+  "commitment_requested": "finalized",
+  "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "work_order_pda": "2M2gMx8n5jDJ7ivKnLRxGVJepBAUst74vDuYZid4xRPr",
+  "escrow_pda": "4Rx5qwEsm4Nx8yvpXL2v4E8WnkKR5r77p8xWtj8ywtmb",
+  "account_context_slot": 528111831,
+  "status": "Settled",
+  "payment_model": "Fixed",
+  "completion_bps": 10000,
+  "total_amount_base_units": "1000000",
+  "escrow_balance_base_units": "0",
+  "policy_expected_payout_base_units": "1000000",
+  "policy_expected_refund_base_units": "0",
+  "provenance": "LIVE_RPC_READ_ONLY",
+  "transaction_submitted": false,
+  "transaction_finalization_or_reconciliation_claimed": false,
+  "note": "The reader checked program-owned WorkOrder bytes, approved mint, PDAs, status and SPL escrow identity. Expected distribution follows stored policy terms; this observation does not verify a new transaction or recipient balance delta."
+}

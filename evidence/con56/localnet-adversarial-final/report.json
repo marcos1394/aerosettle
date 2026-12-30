@@ -1,0 +1,98 @@
+{
+  "environment": "isolated-localnet",
+  "genesis_hash": "63VWbL2m2w9uVJQKERkrEwoCHuo6pae9RTnEEvr9ZmGm",
+  "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+  "scenarios": [
+    {
+      "scenario": "full",
+      "result": "FINALIZED",
+      "network": "solana:localnet",
+      "rpc_url": "http://127.0.0.1:19299",
+      "genesis_hash": "63VWbL2m2w9uVJQKERkrEwoCHuo6pae9RTnEEvr9ZmGm",
+      "program_id": "CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy",
+      "transaction_signature": "4bFxvUUP4YWXoq2c3yVACcLeRa8RpysgEBNqMMWuoMPppBbobUxANa6eAvKXB3r1rbfrDhcNdfVHrJCReuiX8EhG",
+      "slot": 340,
+      "block_time": 1796154192,
+      "commitment": "finalized",
+      "transaction_error": null,
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "agent_account": "8wSvsjcWqiAitCMax8whfFAT3W4i3UGDpgecnH9YZcXX",
+      "escrow_vault": "DtWbtpeVLcKMVbWgqwUaWku6A4NTSnWcC9Qyq6UTyTWB",
+      "mint": "AqUs5qbh8C1HXqdjdbkVyNLfT2hmwKQhu8xRGVikoyG",
+      "creator": "BU6mTKVUvD3tKBqwtrz7ZdhxThzpLtBxGwKk8qACMvuo",
+      "settlement_beneficiary": "GHeszwtYRb27yoocafbw4xU86VrHwED7X8c5RQSXnwsr",
+      "operator_token_account": "C7ukem9mciWPSPCUxKMqcTHucR9uPrp4HPvavGKLfNob",
+      "creator_refund_token_account": "F8QntaWpKR4VAVRwKFbMzExi2TqxscXoL96p3eDiqKb8",
+      "initial_balances": {
+        "vault": "10000000",
+        "operator": "0",
+        "refund": "0"
+      },
+      "final_balances": {
+        "vault": "0",
+        "operator": "10000000",
+        "refund": "0"
+      },
+      "expected_payout": "10000000",
+      "creator_refund": "0"
+    }
+  ],
+  "con56_adversarial_simulations": [
+    {
+      "case": "wrong_creator",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "UnauthorizedCreator",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":6016}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: FundWorkOrder\nProgram 11111111111111111111111111111111 invoke [2]\nProgram 11111111111111111111111111111111 success\nProgram TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]\nProgram TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 233 of 187822 compute units\nPr",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "wrong_mint",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "InvalidTokenMint",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":6004}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: FundWorkOrder\nProgram 11111111111111111111111111111111 invoke [2]\nProgram 11111111111111111111111111111111 success\nProgram TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]\nProgram TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 233 of 187822 compute units\nPr",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "substituted_escrow",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "ConstraintSeeds",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":2006}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: FundWorkOrder\nProgram log: AnchorError caused by account: escrow_vault. Error Code: ConstraintSeeds. Error Number: 2006. Error Message: A seeds constraint was violated.\nProgram log: Left:\nProgram log: 3WbQ1BiJ7szN2UQf1j1LFbWNpEVtkSjjyjXTBJV1eBAH\nProgram log: Right:\nPro",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "expired_blockhash",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "Blockhash",
+      "observed_error": "\"BlockhashNotFound\"",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "wrong_agent_signer",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "InvalidAgentSigner",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":6013}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: ClaimWorkOrder\nProgram log: AnchorError caused by account: agent_account. Error Code: InvalidAgentSigner. Error Number: 6013. Error Message: Signer is not the registered device signing authority..\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy consumed 10306 of 2",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "incompatible_status",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "WorkOrderNotOpen",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":6009}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: ClaimWorkOrder\nProgram log: AnchorError thrown in programs/aerosettle/src/instructions/claim_work_order.rs:63. Error Code: WorkOrderNotOpen. Error Number: 6009. Error Message: Work order is not open for claims..\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy cons",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    },
+    {
+      "case": "already_settled_duplicate",
+      "result": "SIMULATION_REJECTED_NO_SEND",
+      "expected_error": "SettlementNotVerified",
+      "observed_error": "{\"InstructionError\":[0,{\"Custom\":6040}]}\nProgram CeA1P1NSuPLUH31KsT4j3pZeBsknQZ3NSC6GUAqcsCLy invoke [1]\nProgram log: Instruction: SettleWorkOrder\nProgram log: AnchorError thrown in programs/aerosettle/src/instructions/settle_work_order.rs:98. Error Code: SettlementNotVerified. Error Number: 6040. Error Message: Settlement validation failed: SettlementNotVerified.\nProgram CeA1P1NSuPLUH31KsT4j3pZeB",
+      "work_order_pda": "2KT64G1JkXifxTib4qY6X4SkG2e7RKkgmqC1wMSicof5",
+      "status_unchanged": true
+    }
+  ]
+}

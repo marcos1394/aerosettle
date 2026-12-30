@@ -81,3 +81,28 @@ test('expiry, hash tampering, identity mismatch and invalid requests fail closed
     genesis_hash: 'wrong' } });
   assert.equal((await wrongNetwork.handle(request('/api/ready'), now)).status, 503);
 });
+
+test('archived CON-36 evidence remains read-only and pinned after index expiry', async () => {
+  const { renderWorker, inspectWorker } = await import('../scripts/con59-package.mjs');
+  const source = renderWorker(JSON.stringify(base));
+  const { handle } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  const path = '/api/v1/settlements';
+  const expired = Date.parse(base.metadata.expires_at);
+  assert.equal((await handle(request('/api/ready'), expired)).status, 503);
+  const response = await handle(request(path), expired);
+  assert.equal(response.status, 200);
+  const raw = await response.text();
+  const expected = readFileSync(new URL('../src/devnet/pages/Settlements.tsx', import.meta.url), 'utf8');
+  assert.ok(expected.includes(createHash('sha256').update(raw).digest('hex')));
+  const data = JSON.parse(raw);
+  assert.equal(data.is_financial_authority, false);
+  assert.equal(data.is_executable, false);
+  assert.equal(data.items.length, 7);
+  assert.equal(data.items.filter(r => r.shared).length, 1);
+  assert.equal(data.items.flatMap(r => r.timeline).filter(e => e.rejection).length, 4);
+  assert.equal((await handle(request(path + '?limit=1'))).status, 400);
+  assert.equal((await handle(request(path, 'POST'))).status, 405);
+  assert.equal((await handle(request(path, 'GET', 'https://example.org'))).status, 403);
+  assert.throws(() => inspectWorker(source.replace('HISTORICAL_CON36_RECONCILED', 'LIVE_RPC')),
+    /SETTLEMENT_ARCHIVE_CHANGED/);
+});
