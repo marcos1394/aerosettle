@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { LanguageProvider, LanguageSelect, useCopy } from './i18n.tsx';
 import { useLandingMotion } from '../app/useLandingMotion.ts';
@@ -6,6 +6,7 @@ import { Brand, Icon } from './ui.tsx';
 import { DevnetDataProvider, useDevnetData } from './DevnetDataProvider.tsx';
 import { DevnetReadOnlyApp } from './DevnetReadOnlyApp.tsx';
 import { DevnetWalletIdentityProvider } from './wallet/WalletIdentity.tsx';
+import '../styles/market.css';
 import { WalletConnect } from './wallet/WalletConnect.tsx';
 
 const Overview = lazy(() => import('./pages/Overview.tsx'));
@@ -21,83 +22,62 @@ const links = [
   { to: '/app/agents', en: 'Agents', es: 'Agentes', icon: 'agents' },
   { to: '/app/missions', en: 'Missions', es: 'Misiones', icon: 'missions' },
   { to: '/app/settlements', en: 'Settlements', es: 'Liquidaciones', icon: 'shield' },
-  { to: '/status', en: 'Network status', es: 'Estado de red', icon: 'activity' },
 ] as const;
 
-function Navigation({ close }: { close?: () => void }) {
+function ClusterMenu() {
   const c = useCopy();
-  return <>
-    <Brand />
-    <p className="nav-label">{c('DEVNET MARKETPLACE', 'MERCADO DEVNET')}</p>
-    <nav aria-label={c('Marketplace navigation', 'Navegación del mercado')}>
-      {links.map((item) => <NavLink key={item.to} to={item.to}
-        end={item.to === '/app'} onClick={close}
-        className={({ isActive }) => isActive ? 'active' : ''}>
-        <Icon name={item.icon} /><span className="nav-link-label">{c(item.en, item.es)}</span>
-        <span className="nav-dot" aria-hidden="true" />
-      </NavLink>)}
-    </nav>
-    <div className="sidebar-footer"><span className="network-orb" aria-hidden="true" />
-      <div><strong>Solana Devnet</strong><small>{c('Read-only preview', 'Vista de solo lectura')}</small></div>
+  const ref = useRef<HTMLDetailsElement>(null);
+  const { catalog } = useDevnetData();
+  useEffect(() => {
+    const close = (event: Event) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) ref.current.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('focusin', close);
+    };
+  }, []);
+  return <details className="cluster" ref={ref} onKeyDown={event => {
+    if (event.key === 'Escape') { event.currentTarget.open = false; ref.current?.querySelector('summary')?.focus(); }
+  }}>
+    <summary aria-label={c('Network · Devnet', 'Red · Devnet')}>
+      <svg viewBox="0 0 22 18" width="18" height="16" aria-hidden="true">
+        <path fill="#45efba" d="M4 1h18l-4 4H0z"/><path fill="#65b8f9" d="M0 7h18l4 4H4z"/><path fill="#b48aff" d="M4 13h18l-4 4H0z"/>
+      </svg>Devnet <span>⌄</span></summary>
+    <div className="cluster-pop">
+      <strong>{c('Solana network', 'Red de Solana')}</strong>
+      <div>Devnet <b>✓</b></div>
+      <button type="button" disabled>Mainnet <small>{c('Unavailable', 'No disponible')}</small></button>
+      <p>{c('Devnet tokens have no monetary value.', 'Los tokens de Devnet no tienen valor monetario.')}</p>
+      <Link to="/status" onClick={() => { if (ref.current) ref.current.open = false; }}>
+        <Icon name="activity" />{catalog ? c('Network status', 'Estado de red') : c('Check index', 'Consultar índice')} ↗</Link>
     </div>
-  </>;
+  </details>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const c = useCopy();
   const location = useLocation();
-  const { catalog, verification } = useDevnetData();
-  const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (open) dialog.current?.showModal();
-    else dialog.current?.close();
-    return () => dialog.current?.close();
-  }, [open]);
-  useEffect(() => {
-    setOpen(false);
-    document.getElementById('workspace-main')?.focus();
+    document.getElementById('workspace-main')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [location.pathname]);
-  const label = links.find((item) => item.to === location.pathname ||
-    (item.to !== '/app' && location.pathname.startsWith(item.to))) ?? links[0];
-  const close = () => { setOpen(false); trigger.current?.focus(); };
-  return <div className="devnet-app app-shell">
+  return <div className="devnet-app market">
     <a className="skip-link" href="#workspace-main">{c('Skip to content', 'Saltar al contenido')}</a>
-    <aside className="sidebar" id="primary-sidebar"><Navigation /></aside>
-    <dialog ref={dialog} className="nav-drawer"
-      aria-label={c('Navigation', 'Navegación')} onCancel={close}
-      onClick={(event) => { if (event.target === dialog.current) close(); }}>
-      <div className="drawer-content">
-        <button className="drawer-close" onClick={close} aria-label={c('Close navigation', 'Cerrar navegación')}><Icon name="close" /></button>
-        <Navigation close={close} />
-      </div>
-    </dialog>
-    <div className="workspace">
-      <header className="topbar">
-        <button ref={trigger} className="menu-button" aria-expanded={open}
-          aria-label={c('Open navigation', 'Abrir navegación')} onClick={() => setOpen(true)}><Icon name="menu" /></button>
-        <nav className="breadcrumbs" aria-label={c('Breadcrumbs', 'Ruta')}>
-          <Link to="/">Conatus</Link><span>/</span><span>{c(label.en, label.es)}</span>
-        </nav>
-        <div className="topbar-actions">
-          <Link to="/status" className="network-status">
-            <span className={catalog ? 'devnet-indicator ready' : 'devnet-indicator'} aria-hidden="true" />
-            <span>{catalog ? c('Index verified', 'Índice verificado') :
-              verification.status === 'VERIFYING' ? c('Verifying…', 'Verificando…') :
-                c('Index unavailable', 'Índice no disponible')}</span>
-          </Link>
-          <LanguageSelect />
-          <WalletConnect />
-        </div>
-      </header>
-      <main id="workspace-main" className="workspace-main" tabIndex={-1}>{children}</main>
-      <footer className="workspace-footer">
-        <span>© {new Date().getFullYear()} Conatus Protocol</span>
-        <span className="workspace-footer-links"><span>Solana Devnet</span><span>{c('Financial actions disabled', 'Operaciones financieras deshabilitadas')}</span></span>
-      </footer>
-    </div>
+    <header className="market-bar"><div className="market-nav">
+      <Brand />
+      <nav aria-label={c('Marketplace', 'Mercado')}>
+        {links.map(item => <NavLink key={item.to} to={item.to} end={item.to === '/app'}>
+          <Icon name={item.icon} />{c(item.en, item.es)}</NavLink>)}
+      </nav>
+      <div className="market-controls"><ClusterMenu /><LanguageSelect /><WalletConnect /></div>
+    </div></header>
+    <main id="workspace-main" tabIndex={-1}>{children}</main>
+    <footer className="market-foot"><span>© {new Date().getFullYear()} Conatus</span>
+      <Link to="/status"><Icon name="activity" /> {c('Network status', 'Estado de red')}</Link>
+    </footer>
   </div>;
 }
 
@@ -113,7 +93,7 @@ function Landing() {
         <Link to="/app/missions">{c('Missions', 'Misiones')}</Link>
         <Link to="/status">{c('Network status', 'Estado de red')}</Link>
       </nav>
-      <div className="public-actions"><LanguageSelect /><WalletConnect />
+      <div className="public-actions"><ClusterMenu /><LanguageSelect />
         <Link className="c-button c-button-primary c-button-small" to="/app">
           {c('Explore marketplace', 'Explorar mercado')} <Icon name="arrow" />
         </Link>
@@ -122,46 +102,43 @@ function Landing() {
     <main>
       <section className="c-hero" aria-labelledby="devnet-hero-title">
         <div className="c-hero-copy">
-          <p className="c-kicker"><span /> CONATUS / SOLANA DEVNET</p>
-          <h1 id="devnet-hero-title">{c('The physical AI', 'La IA física')}<br />
-            <span>{c('economy.', 'tiene mercado.')}</span></h1>
+          <p className="c-kicker"><span /> {c('AGENT MARKETPLACE', 'MERCADO DE AGENTES')}</p>
+          <h1 id="devnet-hero-title">{c('Physical AI', 'IA física')}<br />
+            <span>{c('at work.', 'en acción.')}</span></h1>
           <p className="c-hero-description">{c(
-            'Explore verifiable agents and WorkOrders from the Conatus test network. Every listed account is bound to a finalized Devnet snapshot.',
-            'Explora agentes y órdenes de trabajo verificables de la red de prueba Conatus. Cada cuenta publicada está vinculada a una instantánea finalizada de Devnet.')}</p>
+            'Find agents for your next mission. Follow each delivery and see exactly how rewards are distributed on Solana.',
+            'Encuentra agentes para tu próxima misión. Sigue cada entrega y consulta cómo se reparte la recompensa en Solana.')}</p>
           <div className="c-hero-actions">
             <Link to="/app/agents" className="c-button c-button-primary">{c('Discover agents', 'Descubrir agentes')} <Icon name="arrow" /></Link>
             <Link to="/app/settlements" className="c-text-link">{c('Trace a payout', 'Seguir un pago')} <span>↗</span></Link>
           </div>
-          <p className="c-hero-proof">SOLANA DEVNET <span>·</span> {c('READ ONLY', 'SOLO LECTURA')} <span>·</span>
-            {catalog ? c('INDEX VERIFIED', 'ÍNDICE VERIFICADO') : c('INDEX TEMPORARILY UNAVAILABLE', 'ÍNDICE TEMPORALMENTE NO DISPONIBLE')}</p>
         </div>
         <div className="c-hero-art"><img src="/images/conatus-physical-ai.jpg" alt={c('Physical AI robotics in the Conatus visual identity', 'Robótica de IA física en la identidad visual de Conatus')} /></div>
       </section>
       <section className="c-section-top devnet-landing-section" data-reveal>
         <p className="c-index">01 / {c('EXPLORE THE NETWORK', 'EXPLORA LA RED')}</p>
         <div className="c-section-heading"><h2>{c('A marketplace grounded', 'Un mercado basado')}<br /><span>{c('in verifiable accounts.', 'en cuentas verificables.')}</span></h2>
-          <p>{c('Browse public AgentAccounts and WorkOrders. Profile details come from the approved on-chain schema; unsupported commercial claims are left out.',
-            'Consulta AgentAccounts y WorkOrders públicos. Los detalles proceden del esquema on-chain aprobado; se omiten afirmaciones comerciales sin respaldo.')}</p></div>
+          <p>{c('Explore capabilities, check ownership and follow the work from the first agreement to the final payout.',
+            'Explora capacidades, consulta quién controla cada agente y sigue la misión hasta el pago final.')}</p></div>
         <div className="devnet-landing-links">
-          <Link to="/app/agents" className="agent-market-card"><Icon name="agents" /><h3>{c('Agent catalog', 'Catálogo de agentes')}</h3><p>{catalog ? `${catalog.agents.length} ${c('verified accounts', 'cuentas verificadas')}` : c('Available when the index is fresh', 'Disponible cuando el índice esté vigente')}</p><span>↗</span></Link>
-          <Link to="/app/missions" className="mission-card"><Icon name="missions" /><h3>{c('WorkOrders', 'Órdenes de trabajo')}</h3><p>{catalog ? `${catalog.workorders.length} ${c('verified records', 'registros verificados')}` : c('Available when the index is fresh', 'Disponible cuando el índice esté vigente')}</p><span>↗</span></Link>
+          <Link to="/app/agents" className="agent-market-card"><Icon name="agents" /><h3>{c('Agent catalog', 'Catálogo de agentes')}</h3><p>{catalog ? `${catalog.agents.length} ${c('verified accounts', 'cuentas verificadas')}` : c('Open directory', 'Abrir directorio')}</p><span>↗</span></Link>
+          <Link to="/app/missions" className="mission-card"><Icon name="missions" /><h3>{c('Missions', 'Misiones')}</h3><p>{catalog ? `${catalog.workorders.length} ${c('verified records', 'registros verificados')}` : c('View missions', 'Ver misiones')}</p><span>↗</span></Link>
         </div>
       </section>
-      <section className="devnet-landing-note" data-reveal><p className="eyebrow">{c('TRUST BOUNDARY', 'LÍMITE DE CONFIANZA')}</p>
-        <h2>{c('Explore with confidence. Act later.', 'Explora con confianza. Actúa después.')}</h2>
-        <p>{c('You may connect a wallet to view its public identity. Signing, funding, claiming and settlement remain disabled. Network and snapshot evidence remain available in the status view.',
-          'Puedes conectar una wallet para ver su identidad pública. Firmar, financiar, reclamar y liquidar siguen deshabilitados. La evidencia de red e instantánea está disponible en la pantalla de estado.')}</p>
-        <Link to="/status" className="c-text-link">{c('View verification details', 'Ver detalles de verificación')} <span>↗</span></Link>
+      <section className="devnet-landing-note" data-reveal><p className="eyebrow">{c('SETTLEMENTS', 'LIQUIDACIONES')}</p>
+        <h2>{c('Where did the reward go?', '¿Cómo se repartió la recompensa?')}</h2>
+        <p>{c('Trace a partial payout from the original deposit to the final refund.', 'Sigue un pago parcial desde el depósito inicial hasta la devolución final.')}</p>
+        <Link to="/app/settlements" className="c-text-link">{c('View receipt', 'Ver recibo')} ↗</Link>
       </section>
     </main>
-    <footer className="devnet-landing-footer"><Brand /><span>Solana Devnet · {c('Test assets only', 'Solo activos de prueba')}</span></footer>
+    <footer className="devnet-landing-footer"><Brand /><Link to="/status">{c('Network status', 'Estado de red')} ↗</Link></footer>
   </div>;
 }
 
 function RouteTree() {
   const c = useCopy();
   const location = useLocation();
-  useEffect(() => { document.title = `Conatus · ${location.pathname === '/' ? c('The physical AI economy', 'Economía de IA física') : 'Devnet Marketplace'}`; }, [location.pathname, c]);
+  useEffect(() => { document.title = `Conatus · ${location.pathname === '/' ? c('The physical AI economy', 'Economía de IA física') : c('Marketplace', 'Mercado')}`; }, [location.pathname, c]);
   const fallback = <div className="loading-state" role="status">{c('Loading marketplace…', 'Cargando mercado…')}</div>;
   return <Suspense fallback={fallback}><Routes>
     <Route path="/" element={<Landing />} />

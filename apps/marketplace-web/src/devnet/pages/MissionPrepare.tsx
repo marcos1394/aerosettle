@@ -6,13 +6,13 @@ import { RegisterTestAgentComposer } from '../workorder/RegisterTestAgentCompose
 
 export default function MissionPrepare() {
   const c = useCopy();
-  return <div className="devnet-workspace-page">
-    <PageHeader eyebrow={c('MISSION / CREATE REVIEW', 'MISIÓN / REVISIÓN DE CREACIÓN')}
-      title={c('Prepare a WorkOrder', 'Preparar una WorkOrder')}
-      description={c('Build and simulate an exact unsigned CREATE instruction against verified Devnet accounts.',
-        'Construye y simula una instrucción CREATE exacta sin firma contra cuentas Devnet verificadas.')} />
+  return <div className="devnet-workspace-page compose">
+    <Link className="back-link" to="/app/missions">← {c('Missions', 'Misiones')}</Link>
+    <PageHeader title={c('New mission', 'Nueva misión')}
+      description={c('Describe the inspection, choose a reward and review the cost.',
+        'Describe la inspección, elige una recompensa y revisa el coste.')} />
     <CreateWorkOrderComposer />
-    {import.meta.env.DEV && <RegisterTestAgentComposer />}
-    <Link className="button" to="/app/missions">{c('Back to missions', 'Volver a misiones')}</Link>
+    {import.meta.env.DEV && <details className="data-sheet"><summary>{c('Register an agent', 'Registrar un agente')}</summary>
+      <RegisterTestAgentComposer /></details>}
   </div>;
 }

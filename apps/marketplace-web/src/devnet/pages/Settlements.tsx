@@ -33,6 +33,7 @@ export default function Settlements({ order }: { order?: string }) {
   const c = useCopy();
   const [params] = useSearchParams();
   const [rows, setRows] = useState<Receipt[]>();
+  const [copied, setCopied] = useState('');
   const [failed, setFailed] = useState(false);
   const amount = (units: number) => (units / 1_000_000).toLocaleString(c('en', 'es'), { maximumFractionDigits: 6 });
   useEffect(() => {
@@ -42,6 +43,13 @@ export default function Settlements({ order }: { order?: string }) {
     });
     return () => controller.abort();
   }, []);
+  const steps: Record<string, string> = {
+    create: c('Created', 'Creación'), fund: c('Deposit', 'Depósito'), donate: c('Extra deposit', 'Depósito adicional'),
+    register: c('Agent registration', 'Registro de agente'), claim: c('Assignment', 'Asignación'),
+    submit: c('Delivery', 'Entrega'), verify: c('Verification', 'Verificación'), settle: c('Settlement', 'Liquidación'),
+    duplicate: c('Duplicate', 'Duplicado'), invalid_shared: c('Invalid destination', 'Destino incorrecto'),
+    wrong_mint: c('Incorrect mint', 'Mint incorrecto'), wrong_beneficiary: c('Incorrect beneficiary', 'Beneficiario incorrecto'),
+  };
   const titles: Record<string, string> = {
     'E2E-01-full': c('Full payout', 'Pago total'),
     'E2E-02-zero': c('Full refund', 'Devolución total'),
@@ -54,10 +62,9 @@ export default function Settlements({ order }: { order?: string }) {
   const chosen = order ?? params.get('order');
   const item = rows?.find(row => chosen ? row.work_order === chosen : row.scenario === 'E2E-03-proportional');
   return <div className="devnet-workspace-page">
-    {!order && <PageHeader eyebrow="SOLANA DEVNET / CON-36"
+    {!order && <PageHeader
       title={c('Settlement history', 'Historial de liquidaciones')}
-      description={c('Follow test tokens from escrow to payout and refund. These archived receipts remain available independently of the live index.',
-        'Sigue los tokens de prueba desde el depósito hasta el pago y la devolución. Estos recibos históricos se pueden consultar incluso sin el índice actual.')} />}
+      description={c('Explore past payouts, refunds and transaction receipts.', 'Consulta pagos, devoluciones y recibos de misiones anteriores.')} />}
     {!rows && <p role="status">{failed ? c('Could not verify the archive.', 'No se pudo verificar el historial.') :
       c('Checking the archive…', 'Verificando el historial…')}</p>}
     {rows && !order && <nav className="receipt-picker" aria-label={c('Settlement', 'Liquidación')}>
@@ -67,33 +74,40 @@ export default function Settlements({ order }: { order?: string }) {
     </nav>}
     {rows && !item && <p>{c('No archived receipt for this WorkOrder.', 'Sin recibo histórico para esta orden.')}</p>}
     {item && <article className="panel devnet-detail-panel receipt-card">
-      <p className="eyebrow">{c('HISTORICAL · RECONCILED', 'HISTÓRICO · CONCILIADO')} · SLOT {item.slot}</p>
+      <p className="eyebrow">{c('Reconciled receipt', 'Recibo conciliado')}</p>
       <h2>{item.model === 'Proportional' ? c('Proportional payout', 'Pago proporcional') : c('Fixed payout', 'Pago fijo')}
         {' · '}{item.completion_bps / 100}% {c('complete', 'completado')}</h2>
-      <p>{amount(item.deposited)} {c('deposited', 'depositado')} + {amount(item.surplus)} {c('surplus', 'de excedente')} · SPL Devnet</p>
+      <p>{amount(item.deposited)} {c('deposited', 'depositado')} + {amount(item.surplus)} {c('surplus', 'de excedente')} · SPL</p>
       <div className="receipt-amounts">
         <div>{c('Operator payout', 'Pago al operador')}<strong>{amount(item.operator_payout)}</strong></div>
         <div>{c('Creator refund', 'Devolución al creador')}<strong>{amount(item.creator_refund)}</strong></div>
         <div>{c('Escrow after settlement', 'Saldo final del depósito')}<strong>0</strong></div>
       </div>
       {item.shared && <p>{c('Both amounts reached one token account.', 'Ambos importes llegaron a la misma cuenta de tokens.')}</p>}
-      <h3>{c('Inspect each transaction in Solana Explorer', 'Inspecciona cada transacción en Solana Explorer')}</h3>
+      <h3>{c('Transaction history', 'Historial de transacciones')}</h3>
       <ol className="receipt-steps">{item.timeline.map(event => <li key={event.signature}>
         <a target="_blank" rel="noopener noreferrer" href={'https://explorer.solana.com/tx/' + event.signature + '?cluster=devnet'}>
-          <strong>{event.phase.toUpperCase()}</strong>
+          <strong>{steps[event.phase] ?? event.phase}</strong>
           <span>{event.rejection ? c('Rejected', 'Rechazada') + ' · ' + event.rejection : c('Finalized', 'Finalizada')}</span>
           <code>{event.slot} ↗</code></a>
       </li>)}</ol>
+      <details className="data-sheet"><summary>{c('Accounts and evidence', 'Cuentas y evidencia')} · slot {item.slot}</summary>
       <div className="devnet-detail-grid">
         <div><small>WorkOrder</small><Address value={item.work_order} full /></div>
         <div><small>Escrow</small><Address value={item.escrow} full /></div>
         <div><small>Mint SPL</small><Address value={DEVNET_MANIFEST.token_mint} full /></div>
         <div><small>{c('Evidence SHA-256', 'SHA-256 de evidencia')}</small><code>{item.evidence_hash}</code></div>
       </div>
+      </details>
       <div className="devnet-inline-actions">
         {!order && <Link className="button" to={'/app/missions/' + item.work_order}>{c('Check current order', 'Consultar orden actual')} ↗</Link>}
         <Link className="button" to={'/app/agents/' + item.agent}>{c('Inspect agent', 'Consultar agente')} ↗</Link>
-        <Link className="button" to={'/app/settlements?order=' + item.work_order}>{c('Receipt permalink', 'Enlace al recibo')}</Link>
+        <button type="button" onClick={async () => {
+          const url = new URL('/app/settlements?order=' + item.work_order, window.location.origin);
+          try { await navigator.clipboard.writeText(url.href); setCopied(item.work_order); }
+          catch { setCopied(url.href); }
+        }}>{copied === item.work_order ? c('Link copied', 'Enlace copiado') : c('Copy receipt link', 'Copiar enlace al recibo')}</button>
+        {copied.endsWith('order=' + item.work_order) && <a href={copied}>{copied}</a>}
       </div>
     </article>}
   </div>;

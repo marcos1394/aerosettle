@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { WalletConnect } from '../wallet/WalletConnect.tsx';
+import { CAPABILITY_NAMES, shortAddress } from '../catalog.ts';
+import { localDate, tokenUnits, unixDate } from './missionFields.ts';
 import { useCopy } from '../i18n.tsx';
 import { useWalletIdentity } from '../wallet/WalletIdentity.tsx';
 import { prepareCreateOperation, type CreateOperationInput,
@@ -9,7 +12,7 @@ function freshId(): string {
     (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 function initial(): CreateOperationInput {
-  const now = Math.floor(Date.now() / 1000);
+  const now = Math.floor(Date.now() / 60_000) * 60;
   return { creator: '', verifier: '', workOrderIdHex: freshId(),
     workManifest: '', amountBaseUnits: '1000000', requiredCapabilities: '33',
     evidenceRequirements: '71', executionDeadlineUnix: String(now + 7 * 86_400),
@@ -79,37 +82,76 @@ export function CreateWorkOrderComposer() {
       setSignatureApproved(false);
     }
   }
-  const fields: [keyof CreateOperationInput, string, string][] = [
-    ['verifier', 'Verifier public key (blank = connected account)', 'text'],
-    ['amountBaseUnits', 'Test token amount in base units (6 decimals)', 'text'],
-    ['requiredCapabilities', 'Required capability bitmask', 'text'],
-    ['evidenceRequirements', 'Evidence requirement bitmask', 'text'],
-    ['executionDeadlineUnix', 'Execution deadline, Unix seconds', 'text'],
-    ['verificationDeadlineUnix', 'Verification deadline, Unix seconds', 'text'],
-  ];
-  return <section className="panel con56-review" aria-label="Create WorkOrder on Devnet">
-    <p className="eyebrow">CON-56 / LIVE DEVNET PREPARATION</p>
-    <h2>{c('Construct and simulate CREATE', 'Construir y simular CREATE')}</h2>
-    <p>{c('This is the actual marketplace flow. It verifies the approved program, mint, ProtocolConfig and IDL against Devnet before building the exact unsigned Anchor message. No wallet signature or transaction is requested at this stage.',
-      'Este es el flujo real del mercado. Verifica programa, mint, ProtocolConfig e IDL aprobados contra Devnet antes de construir el mensaje Anchor exacto sin firma. Esta etapa no solicita firma ni envía transacciones.')}</p>
+  const [reward, setReward] = useState('1');
+  const evidence = [
+    ['Telemetry', 'Telemetría'], ['GPS track', 'Ruta GPS'], ['Images', 'Imágenes'],
+    ['Video', 'Video'], ['Sensors', 'Sensores'], ['AI result', 'Resultado de IA'],
+    ['Device signature', 'Firma del dispositivo'], ['Start time', 'Hora de inicio'], ['End time', 'Hora de fin'],
+  ] as const;
+  function options(field: 'requiredCapabilities' | 'evidenceRequirements',
+    names: readonly (readonly [string, string])[]) {
+    return <div className="choice-tags">{names.map(([en, es], index) => {
+      const mask = Number(form[field]);
+      const bit = 1 << index;
+      return <button type="button" key={en} aria-pressed={Boolean(mask & bit)}
+        onClick={() => edit(field, String(mask ^ bit))}>{mask & bit ? '✓ ' : ''}{c(en, es)}</button>;
+    })}</div>;
+  }
+  const datesValid = Number(form.executionDeadlineUnix) > 0 &&
+    Number(form.executionDeadlineUnix) < Number(form.verificationDeadlineUnix);
+  return <section className="panel con56-review" aria-label={c('Mission details', 'Detalles de misión')}>
     <form className="con56-create-form" onSubmit={(event) => void simulate(event)}>
-      <label>WorkOrder ID (hex, 32 bytes)<input value={form.workOrderIdHex} readOnly /></label>
-      <button type="button" onClick={() => edit('workOrderIdHex', freshId())} disabled={busy}>
-        {c('New WorkOrder ID', 'Nuevo ID de WorkOrder')}</button>
-      <label>{c('Work manifest description', 'Descripción del manifiesto de trabajo')}
+      <label>{c('What should the agent deliver?', '¿Qué debe entregar el agente?')}
         <textarea required maxLength={2000} value={form.workManifest}
+          placeholder={c('Inspect the site and deliver geotagged images and a GPS track.',
+            'Inspeccionar el terreno y entregar imágenes geolocalizadas y una ruta GPS.')}
           onChange={(event) => edit('workManifest', event.target.value)} /></label>
-      {fields.map(([key, label, type]) => <label key={key}>{label}
-        <input type={type} value={form[key]}
-          onChange={(event) => edit(key, event.target.value)} /></label>)}
-      <p>{c('Creator and fee payer', 'Creador y pagador')}: <code>{address ?? 'WALLET_DISCONNECTED'}</code></p>
-      <button type="submit" disabled={!address || busy || snapshot.networkStatus === 'WRONG_NETWORK'}>
-        {busy ? c('Verifying and simulating…', 'Verificando y simulando…') :
-          c('Build and simulate on Devnet', 'Construir y simular en Devnet')}</button>
+      <label>{c('Fixed reward · SPL', 'Recompensa fija · SPL')}
+        <input required inputMode="decimal" maxLength={9} value={reward}
+          aria-invalid={!form.amountBaseUnits}
+          onChange={event => { setReward(event.target.value); edit('amountBaseUnits', tokenUnits(event.target.value)); }} />
+        {!form.amountBaseUnits && <span role="alert">{c('Enter 0.000001 to 10 SPL.', 'Ingresa entre 0,000001 y 10 SPL.')}</span>}
+      </label>
+      <div className="split-controls">
+        <label>{c('Delivery by', 'Entrega hasta')}
+          <input type="datetime-local" required value={localDate(form.executionDeadlineUnix)}
+            onChange={event => edit('executionDeadlineUnix', unixDate(event.target.value))} /></label>
+        <label>{c('Review by', 'Revisión hasta')}
+          <input type="datetime-local" required value={localDate(form.verificationDeadlineUnix)}
+            onChange={event => edit('verificationDeadlineUnix', unixDate(event.target.value))} /></label>
+      </div>
+      {!datesValid && <span role="alert">{c('Review must follow delivery.', 'La revisión debe ser posterior a la entrega.')}</span>}
+      <details><summary>{c('Required skills', 'Capacidades requeridas')} · {CAPABILITY_NAMES.filter((_, i) => Number(form.requiredCapabilities) & (1 << i)).map(pair => c(pair[0], pair[1])).join(', ')}</summary>
+        {options('requiredCapabilities', CAPABILITY_NAMES)}</details>
+      <details><summary>{c('Delivery evidence', 'Evidencia de entrega')} · {evidence.filter((_, i) => Number(form.evidenceRequirements) & (1 << i)).map(pair => c(pair[0], pair[1])).join(', ')}</summary>
+        {options('evidenceRequirements', evidence)}</details>
+      <details><summary>{c('Verifier and mission ID', 'Verificador e identificador')}</summary>
+        <label>{c('Verifier address', 'Dirección del verificador')}
+          <input value={form.verifier} placeholder={c('Use my wallet', 'Usar mi wallet')}
+            onChange={event => edit('verifier', event.target.value)} /></label>
+        <label>{c('Mission ID', 'ID de misión')}<input value={form.workOrderIdHex} readOnly /></label>
+        <button type="button" onClick={() => edit('workOrderIdHex', freshId())} disabled={busy}>
+          {c('Generate new ID', 'Generar otro ID')}</button>
+      </details>
+      <div className="wallet-helper">
+        <p>{address ? c('Creator', 'Creador') + ' · ' + shortAddress(address) :
+          c('Connect your wallet to check the cost.', 'Conecta tu wallet para consultar el coste.')}</p>
+        {!address && <WalletConnect />}
+      </div>
+      {address && <button className="market-cta" type="submit"
+        disabled={busy || snapshot.networkStatus === 'WRONG_NETWORK' || !form.amountBaseUnits || !datesValid ||
+          !Number(form.requiredCapabilities) || !Number(form.evidenceRequirements)}>
+        {busy ? c('Checking costs…', 'Calculando costes…') : c('Review mission', 'Revisar misión')}</button>}
+      <small>{c('Review only. No funds move and the mission is not published.', 'Solo revisión. No se mueven fondos ni se publica la misión.')}</small>
     </form>
-    {error && <p className="con56-gate" role="alert">{c('Preparation failed closed', 'Preparación bloqueada')}: <code>{error}</code></p>}
+    {error && <p className="con56-gate" role="alert">{c('Unable to prepare mission', 'No se pudo preparar la misión')}: <code>{error}</code></p>}
     {prepared && <div role="status" className="con56-simulation">
-      <h3>{c('Exact unsigned transaction simulated', 'Transacción exacta sin firma simulada')}</h3>
+      <h3>{c('Mission summary', 'Resumen de la misión')}</h3>
+      <p>{c('Reward', 'Recompensa')} · {reward} SPL</p>
+      <p>{c('Estimated fee', 'Comisión estimada')} · {prepared.simulation.feeLamports} lamports</p>
+      <p>{c('Account rent', 'Reserva de cuenta')} · {prepared.simulation.rentLamports} lamports</p>
+      <p>{c('Simulation passed. Nothing has been sent.', 'Simulación correcta. No se ha enviado nada.')}</p>
+      <details className="data-sheet"><summary>{c('Transaction details', 'Detalles de la transacción')}</summary>
       <dl className="con56-review-grid">
         {Object.entries({
           network: 'solana:devnet', programId: prepared.plan.review.programId,
@@ -134,6 +176,7 @@ export function CreateWorkOrderComposer() {
           <dd>{account.pubkey}</dd></div>)}</dl>
       <p className="con56-no-sign">{c('SIMULATED only. This blockhash expires. No signature, submission, finalized state or economic reconciliation is implied.',
         'Solo SIMULATED. Este blockhash caduca. No implica firma, envío, finalización ni conciliación económica.')}</p>
+      </details>
       {import.meta.env.DEV && <div className="con56-local-signature">
         <p>{c('Local marketplace test only: request one wallet signature for this exact CREATE message, verify it and discard it. There is no broadcast path. The public Devnet build excludes this control.',
           'Prueba local del marketplace: solicita una firma para este mensaje CREATE exacto, la verifica y la descarta. No existe ruta de envío. El build público Devnet excluye este control.')}</p>

@@ -151,27 +151,26 @@ export function RegisterTestAgentComposer() {
       submissionLock.current = false; setSubmissionBusy(false); setHumanApproval(false);
     }
   }
-  return <section className="panel con56-review" aria-label="Register CON-56 Devnet test agent">
-    <p className="eyebrow">CON-56 / TEST AGENT / SOLANA DEVNET</p>
-    <h2>{c('Prepare a test agent', 'Preparar un agente de prueba')}</h2>
-    <p>{c('The Solflare test account must own and sign for the AgentAccount before it can claim a WorkOrder. This form only builds and simulates registration. No registration transaction is sent.',
-      'La cuenta de prueba Solflare debe poseer y firmar el AgentAccount antes de reclamar una WorkOrder. Este formulario solo construye y simula el registro. No se envía ninguna transacción.')}</p>
+  return <section className="panel con56-review" aria-label="Register agent">
+    <h2>{c('Agent registration', 'Registro de agente')}</h2>
+    <p>{c('Review your Solflare account and the registration cost. Sending requires a separate signature.',
+      'Revisa tu cuenta de Solflare y el coste del registro. El envío requiere una firma aparte.')}</p>
     <form className="con56-create-form" onSubmit={(event) => void simulate(event)}>
       <label>{c('Agent ID (32 bytes, hex)', 'ID de agente (32 bytes, hex)')}
         <input value={agentIdHex} readOnly /></label>
       <button type="button" onClick={() => edit(() => setAgentIdHex(freshId()))} disabled={busy}>
         {c('New test Agent ID', 'Nuevo ID de agente de prueba')}</button>
-      <label>{c('Test agent metadata description', 'Descripción de metadatos del agente de prueba')}
+      <label>{c('Agent description', 'Descripción del agente')}
         <textarea required maxLength={2000} value={metadata}
           onChange={(event) => edit(() => setMetadata(event.target.value))} /></label>
       <label>{c('Capability bitmask', 'Máscara de capacidades')}
         <input value={capabilities} onChange={(event) => edit(() => setCapabilities(event.target.value))} /></label>
-      <p>{c('Approved Solflare test account', 'Cuenta de prueba Solflare aprobada')}: <code>{SOLFLARE_TEST_ACCOUNT}</code></p>
+      <p>{c('Authorized Solflare account', 'Cuenta Solflare autorizada')}: <code>{SOLFLARE_TEST_ACCOUNT}</code></p>
       <p>{c('Connected account', 'Cuenta conectada')}: <code>{address ?? 'WALLET_DISCONNECTED'}</code></p>
       <button type="submit" disabled={busy || address !== SOLFLARE_TEST_ACCOUNT ||
         snapshot.networkStatus === 'WRONG_NETWORK'}>
         {busy ? c('Verifying and simulating…', 'Verificando y simulando…') :
-          c('Build and simulate agent registration', 'Construir y simular registro de agente')}</button>
+          c('Review registration', 'Revisar registro')}</button>
     </form>
     {error && <p role="alert"><code>{error}</code></p>}
     {prepared && <div className="con56-simulation" role="status">
@@ -198,8 +197,7 @@ export function RegisterTestAgentComposer() {
       <p className="con56-no-sign">{c('The reviewed blockhash expires. This simulation does not authorize registration, signing or submission.',
         'El blockhash revisado caduca. Esta simulación no autoriza registro, firma ni envío.')}</p>
       {import.meta.env.DEV && <div className="con56-local-signature">
-        <p>{c('Local marketplace transaction gate. A separate exact intent approval must be configured before this control can request a Solflare signature. This control is absent from the public build.',
-          'Gate transaccional del marketplace local. Debe configurarse una aprobación separada de la intención exacta antes de pedir firma en Solflare. Este control no aparece en el build público.')}</p>
+        <p>{c('Only approve registration on Devnet for the account shown above.', 'Autoriza el registro solo en Devnet para la cuenta indicada.')}</p>
         <p>{c('Registration intent ID', 'ID de intención de registro')}: <code>{REGISTRATION_INTENT_ID}</code></p>
         <label><input type="checkbox" checked={humanApproval}
           onChange={(event) => setHumanApproval(event.target.checked)} />

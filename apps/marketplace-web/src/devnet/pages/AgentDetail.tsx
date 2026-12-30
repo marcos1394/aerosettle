@@ -1,11 +1,12 @@
+import { IdentityArt } from './IdentityArt.tsx';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCopy } from '../i18n.tsx';
-import { Icon, PageHeader } from '../ui.tsx';
+import { Icon } from '../ui.tsx';
 import { useDevnetData } from '../DevnetDataProvider.tsx';
 import { explorerUrl, parseAgent, type VerifiedAgent } from '../catalog.ts';
 import { fetchRecord } from '../index.ts';
-import { Address, CapabilityChips, CatalogNotice, ProofBadge } from './common.tsx';
+import { Address, CapabilityChips, CatalogNotice, RecordStatus } from './common.tsx';
 
 import { createRpc } from '../../config/verify.ts';
 import { DEVNET_MANIFEST } from '../../config/devnet-manifest.ts';
@@ -42,18 +43,22 @@ export default function AgentDetail() {
     return () => controller.abort();
   }, [catalog, ready, pubkey, verification]);
   return <div className="devnet-workspace-page">
-    <PageHeader eyebrow={c('AGENT / VERIFIED RECORD', 'AGENTE / REGISTRO VERIFICADO')}
-      title={c('Agent account', 'Cuenta de agente')}
-      description={c('Finalized Devnet snapshot or direct RPC lookup of an active agent. Agent Cards and metadata do not grant financial authority.',
-        'Instantánea finalizada de Devnet o consulta RPC directa de un agente activo. Agent Cards y metadatos no conceden autoridad financiera.')} />
+    <Link className="back-link" to="/app/agents">← {c('Agents', 'Agentes')}</Link>
     <CatalogNotice />
     {(catalog || verification.provenance === 'LIVE_DEVNET_READ_ONLY') && <>
       {!record && <div className="devnet-unavailable" role="status">
         <Icon name="agents" /><div><h2>{error ? c('Record unavailable', 'Registro no disponible') : c('Verifying account detail…', 'Verificando detalle de cuenta…')}</h2>
           {error && <p>{error}</p>}<Link to="/app/agents">{c('Back to agents', 'Volver a agentes')}</Link></div></div>}
       {record?.agent_account === pubkey && <article className="panel devnet-detail-panel">
-        <div className="devnet-detail-head"><span className="agent-icon"><Icon name="agents" /></span><ProofBadge /></div>
-        <h2><Address value={record.agent_account} full /></h2>
+        <div className="detail-banner"><IdentityArt address={record.agent_account}/>
+          <div><h1>{c('Agent', 'Agente')} {record.agent_account.slice(0,5)}</h1><Address value={record.agent_account}/></div>
+          <RecordStatus value={record.status}/></div>
+        <CapabilityChips mask={record.capabilities}/>
+        <div className="devnet-detail-grid">
+          <div><small>{c('Owner','Propietario')}</small><Address value={record.owner} full /></div>
+          <div><small>{c('Signing authority','Autoridad firmante')}</small><Address value={record.signing_authority} full /></div>
+        </div>
+        <details className="data-sheet"><summary>{c('On-chain details', 'Datos en Solana')}</summary>
         <div className="devnet-detail-grid">
           <div><small>AgentAccount / PDA</small><Address value={record.agent_account} full /></div>
           <div><small>Agent ID</small><code>{record.agent_id}</code></div>
@@ -67,10 +72,7 @@ export default function AgentDetail() {
           <div><small>{c('Snapshot slot', 'Slot de instantánea')}</small><strong>{catalog.provenance.slot_max.toLocaleString()}</strong></div>
           <div><small>{c('Observed', 'Observado')}</small><strong>{catalog.provenance.generated_at}</strong></div></>}
         </div>
-        <section><h3>{c('On-chain capability bits', 'Bits de capacidad on-chain')}</h3>
-          <CapabilityChips mask={record.capabilities} /></section>
-        <p className="devnet-detail-foot">{c('Capability bits are declared on-chain. This view does not independently attest hardware, location, performance or income.',
-          'Los bits de capacidad se declaran on-chain. Esta vista no certifica hardware, ubicación, rendimiento ni ingresos por separado.')}</p>
+        </details>
         <div className="devnet-inline-actions"><a className="button" href={explorerUrl(record.agent_account)} target="_blank" rel="noopener noreferrer">Solana Explorer ↗</a>
           <Link className="button" to="/app/agents">{c('Back to catalog', 'Volver al catálogo')}</Link></div>
       </article>}

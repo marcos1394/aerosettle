@@ -1,5 +1,5 @@
 .receipt-picker {display:flex;flex-wrap:wrap;gap:8px}
-.receipt-picker a {padding:9px 14px;border-radius:24px;border:1px solid var(--border);text-transform:capitalize}
+.receipt-picker a {padding:9px 14px;border-radius:24px;border:1px solid var(--border)}
 .receipt-picker small {font:12px monospace;opacity:.7;margin-right:4px}
 .receipt-picker a[aria-current],.receipt-picker a:hover {background:#d2f957;color:#121810}
 .receipt-card {min-width:0;overflow-wrap:anywhere}

@@ -1,7 +1,7 @@
 import { DEVNET_MANIFEST } from '../config/devnet-manifest.ts';
 import { APPROVED } from '../config/trust.ts';
 
-const apiBase = import.meta.env?.DEV && globalThis.location?.origin === 'http://127.0.0.1:5174'
+export const apiBase = import.meta.env?.DEV && globalThis.location?.origin === 'http://127.0.0.1:5174'
   ? '/api' : DEVNET_MANIFEST.api_endpoint;
 export type Ready = { status: string; genesis?: string; program_id?: string;
   snapshot_sha256?: string; expires_at?: string; source?: string };

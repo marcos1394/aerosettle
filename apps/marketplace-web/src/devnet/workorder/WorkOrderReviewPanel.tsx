@@ -211,18 +211,15 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
     ['Transaction integrity digest', review.transactionDigest],
   ];
   return <section className="panel con56-review" aria-label={c('WorkOrder operation review', 'Revisión de operación WorkOrder')}>
-    <p className="eyebrow">CON-56 / SOLANA DEVNET</p>
-    <h2>{c('WorkOrder lifecycle', 'Ciclo de WorkOrder')}</h2>
-    <p>{c('Review the required role and evidence for each step. This preview cannot request a signature while the active wallet network and live economic terms remain unverified.',
-      'Revisa el rol y la evidencia requerida para cada paso. Esta vista no puede pedir una firma mientras la red activa de la wallet y los términos económicos en vivo no estén verificados.')}</p>
-    <p className="con56-test-notice">{c('Devnet only · test tokens with no real monetary value',
-      'Solo Devnet · tokens de prueba sin valor monetario real')}</p>
+    <h2>{c('Mission steps', 'Etapas de la misión')}</h2>
+    <p>{c('Choose a step to review its requirements and fees.', 'Elige una etapa para revisar los requisitos y las comisiones.')}</p>
     <div className="con56-phases" role="group" aria-label={c('WorkOrder steps', 'Pasos de WorkOrder')}>
       {(createOnly ? WORKORDER_PHASES.slice(0, 1) : WORKORDER_PHASES.slice(1)).map((step) =>
         <button type="button" key={step} aria-pressed={phase === step}
           onClick={() => setPhase(step)}>{c(...labels[step])}</button>)}
     </div>
-    <p className="con56-gate" role="status">{c('Transaction state', 'Estado de transacción')}: <strong>{review.stage}</strong>
+    <details className="data-sheet"><summary>{c('Transaction details', 'Detalles de la transacción')}</summary>
+    <p className="con56-gate"  role="status">{c('Transaction state', 'Estado de transacción')}: <strong>{review.stage}</strong>
       {' · '}{c('Wallet network', 'Red de wallet')}: <strong>{snapshot.networkStatus}</strong></p>
     {order && <p>{c('Published WorkOrder state', 'Estado publicado de la orden')}: <strong>{order.status}</strong>
       {' · '}{c('Snapshot is advisory, not authorization', 'La instantánea es informativa, no autorización')}</p>}
@@ -233,16 +230,17 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
       <dt>{label}</dt><dd>{value ?? 'INSUFFICIENT_DATA'}</dd>
     </div>)}</dl>
     <p><strong>{c('Blocking checks', 'Comprobaciones bloqueantes')}:</strong> {review.blockers.join(' · ')}</p>
+    </details>
     {phase === 'FUND' && order && <div className="con56-simulation">
       <button type="button" onClick={() => void simulateFund()}
         disabled={fundBusy || !currentLive || order.status !== 'Draft' ||
           snapshot.status !== 'CONNECTED' || snapshot.address !== order.creator ||
           snapshot.networkStatus === 'WRONG_NETWORK'}>
         {fundBusy ? c('Verifying and simulating FUND…', 'Verificando y simulando FUND…') :
-          c('Build and simulate FUND on Devnet', 'Construir y simular FUND en Devnet')}</button>
+          c('Review deposit', 'Revisar depósito')}</button>
       {fundError && <p role="alert">{c('FUND blocked', 'FUND bloqueado')}: <code>{fundError}</code></p>}
       {preparedFund && <>
-        <p role="status">SIMULATED · {c('no signature or submission', 'sin firma ni envío')}</p>
+        <p role="status">{c('Reviewed without signing or sending', 'sin firma ni envío')}</p>
         <dl className="con56-review-grid">{Object.entries({
           workOrderPda: preparedFund.plan.review.workOrder,
           escrowPda: preparedFund.plan.review.escrow,
@@ -274,10 +272,10 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
           snapshot.status !== 'CONNECTED' || snapshot.networkStatus === 'WRONG_NETWORK' ||
           !/^[a-f0-9]{64}$/.test(agentIdHex)}>
         {claimBusy ? c('Verifying and simulating CLAIM…', 'Verificando y simulando CLAIM…') :
-          c('Build and simulate CLAIM on Devnet', 'Construir y simular CLAIM en Devnet')}</button>
+          c('Review assignment', 'Revisar asignación')}</button>
       {claimError && <p role="alert">{c('CLAIM blocked', 'CLAIM bloqueado')}: <code>{claimError}</code></p>}
       {preparedClaim && <>
-        <p role="status">SIMULATED · LIVE_RPC_READ_ONLY · {c('no signature or submission',
+        <p role="status">{c('Reviewed without signing or sending',
           'sin firma ni envío')}</p>
         <dl className="con56-review-grid">{Object.entries({
           agentAccount: preparedClaim.agent.account,
@@ -317,10 +315,10 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
           snapshot.status !== 'CONNECTED' || snapshot.networkStatus === 'WRONG_NETWORK' ||
           !/^[a-f0-9]{64}$/.test(agentIdHex)}>
         {submitBusy ? c('Verifying and simulating SUBMIT…', 'Verificando y simulando SUBMIT…') :
-          c('Build and simulate SUBMIT on Devnet', 'Construir y simular SUBMIT en Devnet')}</button>
+          c('Review delivery', 'Revisar entrega')}</button>
       {submitError && <p role="alert">{c('SUBMIT blocked', 'SUBMIT bloqueado')}: <code>{submitError}</code></p>}
       {preparedSubmit && <>
-        <p role="status">SIMULATED · {c('no signature or submission', 'sin firma ni envío')}</p>
+        <p role="status">{c('Reviewed without signing or sending', 'sin firma ni envío')}</p>
         <dl className="con56-review-grid">{Object.entries({
           agentAccount: preparedSubmit.agent.account,
           frozenBeneficiary: preparedSubmit.claimedBeneficiary,
@@ -354,10 +352,10 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
           snapshot.status !== 'CONNECTED' || snapshot.address !== currentLive.verifier ||
           snapshot.networkStatus === 'WRONG_NETWORK'}>
         {verifyBusy ? c('Verifying and simulating VERIFY…', 'Verificando y simulando VERIFY…') :
-          c('Build and simulate VERIFY on Devnet', 'Construir y simular VERIFY en Devnet')}</button>
+          c('Review verification', 'Revisar verificación')}</button>
       {verifyError && <p role="alert">{c('VERIFY blocked', 'VERIFY bloqueado')}: <code>{verifyError}</code></p>}
       {preparedVerify && <>
-        <p role="status">SIMULATED · {c('no signature or submission', 'sin firma ni envío')}</p>
+        <p role="status">{c('Reviewed without signing or sending', 'sin firma ni envío')}</p>
         <dl className="con56-review-grid">{Object.entries({
           verificationStatus: preparedVerify.verificationStatus,
           completionBps: preparedVerify.completionBps,
@@ -376,10 +374,10 @@ export function WorkOrderReviewPanel({ order, createOnly = false, preverifiedLiv
         disabled={settleBusy || !currentLive || order.status !== 'Verified' ||
           snapshot.status !== 'CONNECTED' || snapshot.networkStatus === 'WRONG_NETWORK'}>
         {settleBusy ? c('Verifying and simulating SETTLE…', 'Verificando y simulando SETTLE…') :
-          c('Build and simulate SETTLE on Devnet', 'Construir y simular SETTLE en Devnet')}</button>
+          c('Review settlement', 'Revisar liquidación')}</button>
       {settleError && <p role="alert">{c('SETTLE blocked', 'SETTLE bloqueado')}: <code>{settleError}</code></p>}
       {preparedSettle && <>
-        <p role="status">SIMULATED · {c('payout is not finalized', 'el pago no está finalizado')}</p>
+        <p role="status">{c('payout is not finalized', 'el pago no está finalizado')}</p>
         <dl className="con56-review-grid">{Object.entries({
           frozenBeneficiary: preparedSettle.frozenBeneficiary,
           operatorTokenAccount: preparedSettle.operatorTokenAccount,
